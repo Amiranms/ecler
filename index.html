@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+
+<head>
+    <meta charset="UTF-8">
+    <title> My first webpage </title>
+    <link href='https://fonts.googleapis.com/css?family=Italiana' rel='stylesheet'>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Italiana';
+            background-color: white;
+            text-align: center;
+            padding: 10px;
+        }
+
+
+        button {
+            margin-top: 50px;
+            padding: 10px 20px;
+            font-size: 50px;
+            border-radius: 8px;
+            border: none;
+            background-color: #05e2ed;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #f44336;
+            color: white;
+            transition-duration: 1s;
+        }
+
+        .logo {
+            width: 300px;
+            /* уменьшили ширину */
+            height: auto;
+            /* браузер сам подстроит высоту */
+        }
+
+
+        nav {
+            display: flex;
+            justify-items: center;
+            flex-flow: row;
+            height: 50px;
+            align-items: top;
+        }
+
+        ul {
+            align-items: center;
+            align-self: center;
+        }
+
+        li {
+            display: inline-block;
+            margin-right: 10px;
+            font-size: 25px;
+            /* add spacing between items */
+            font-family: 'Italiana';
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .login-img {
+            height: 50px;
+            width: auto;
+            align-self: center;
+        }
+
+        .main-slogan {
+            font-size: 70px;
+        }
+
+        .description {
+            font-size: 30px;
+        }
+
+        .main-img {
+            height: 400px;
+            width: auto;
+            align-self: center;
+        }
+
+        .cta-button {}
+    </style>
+
+</head>
+
+<body>
+    <header>
+        <img src="image.png" class="logo" />
+        <nav>
+            <ul>
+                <li> contacts </li>
+                <li> about us</li>
+                <li> documentation </li>
+                <li> log in </li>
+            </ul>
+            <img src="login-logo.png" class="login-img">
+        </nav>
+    </header>
+    <h1 class='main-slogan'>
+        We learn when you do
+    </h1>
+    <p class='description'> One canvas. Many minds. AI assistant </p>
+    <img class='main-img' src="main-img.png">
+    <div> <button class='cta-button'> start cook</button> </div>
+
+</body>
