@@ -14,7 +14,7 @@
         }
 
 
-        button {
+        .cta-button {
             margin-top: 50px;
             padding: 10px 20px;
             font-size: 50px;
@@ -78,14 +78,50 @@
             font-size: 30px;
         }
 
+
+
+        .header-button {
+            font: inherit;
+            color: inherit;
+            background: none;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        .user-icon-button {
+            all: unset;
+            height: 45px;
+            width: 45px;
+            cursor: pointer;
+        }
+
+
+
+        .media-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        .typing-video {
+            position: absolute;
+            height: 400px;
+            width: auto;
+            z-index: 0;
+            right: 70%;
+        }
+
         .main-img {
             height: 400px;
             width: auto;
             align-self: center;
+            z-index: 1;
         }
-
-        .cta-button {}
     </style>
+
 
 </head>
 
@@ -94,19 +130,23 @@
         <img src="image.png" class="logo" />
         <nav>
             <ul>
-                <li> contacts </li>
-                <li> about us</li>
-                <li> documentation </li>
-                <li> log in </li>
+                <li> <button class="header-button"> contacts </button> </li>
+                <li> <button class="header-button"> about us </button> </li>
+                <li> <button class="header-button"> documentation </button> </li>
+                <li> <button class="header-button"> log in </button> </li>
             </ul>
-            <img src="login-logo.png" class="login-img">
+            <button class="user-icon-button">
+                <img src="login-logo.png" class="login-img">
+            </button>
         </nav>
     </header>
     <h1 class='main-slogan'>
         We learn when you do
     </h1>
     <p class='description'> One canvas. Many minds. AI assistant </p>
-    <img class='main-img' src="main-img.png">
+    <div class="media-container">
+        <video class='typing-video' src="typing-video.mov" autoplay muted loop> </video>
+        <img class="main-img" src="main-img.png">
+    </div>
     <div> <button class='cta-button'> start cook</button> </div>
-
 </body>
