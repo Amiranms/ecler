@@ -1,0 +1,113 @@
+body {
+    margin: 0;
+    font-family: 'Italiana';
+    background-color: white;
+    text-align: center;
+    padding: 10px;
+}
+
+
+.cta-button {
+    margin-top: 50px;
+    padding: 10px 20px;
+    font-size: 50px;
+    border-radius: 8px;
+    border: none;
+    background-color: #05e2ed;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #f44336;
+    color: white;
+    transition-duration: 1s;
+}
+
+.logo {
+    width: 300px;
+    height: auto;
+}
+
+
+nav {
+    display: flex;
+    justify-items: center;
+    flex-flow: row;
+    height: 50px;
+    align-items: top;
+}
+
+ul {
+    align-items: center;
+    align-self: center;
+}
+
+li {
+    display: inline-block;
+    margin-right: 10px;
+    font-size: 25px;
+    /* add spacing between items */
+    font-family: 'Italiana';
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+}
+
+.login-img {
+    height: 50px;
+    width: auto;
+    align-self: center;
+}
+
+.main-slogan {
+    font-size: 70px;
+}
+
+.description {
+    font-size: 30px;
+}
+
+
+
+.header-button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.user-icon-button {
+    all: unset;
+    height: 45px;
+    width: 45px;
+    cursor: pointer;
+}
+
+
+
+.media-container {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 30px;
+}
+
+.typing-video {
+    position: absolute;
+    height: 400px;
+    width: auto;
+    z-index: 0;
+    right: 70%;
+}
+
+.main-img {
+    height: 400px;
+    width: auto;
+    align-self: center;
+    z-index: 1;
+}
