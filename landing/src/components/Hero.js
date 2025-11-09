@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Hero = () => {
+export default function Hero(){
   return (
     <div>
       <h1 className='main-slogan'>
@@ -11,4 +11,4 @@ const Hero = () => {
   );
 };
 
-export default Hero;
+// export default Hero;
