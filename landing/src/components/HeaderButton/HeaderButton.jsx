@@ -6,13 +6,18 @@ const handleButtonClick = (buttonName) => {
   console.log(`${buttonName} clicked`);
 };
 
-export default function HeaderButton({ text }) {
+export default function HeaderButton({
+  children,
+  onClick = handleButtonClick,
+  ...props
+}) {
   return (
     <button
       className={defaultHeaderButtonClassName}
-      onClick={() => handleButtonClick(text)}
+      onClick={() => onClick(children)}
+      {...props}
     >
-      {text}
+      {children}
     </button>
   );
 }

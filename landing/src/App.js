@@ -1,17 +1,11 @@
-import React from 'react';
-import Header from './components/Header';
-import Hero from './components/Hero';
-import MediaContainer from './components/MediaContainer';
-import CTAButton from './components/CTAButton';
-import './App.css';
+import React from "react";
+import MainPage from "./pages/MainPage";
+import "./App.css";
 
 function App() {
   return (
     <div className="App">
-      <Header />
-      <Hero />
-      <MediaContainer />
-      <CTAButton />
+      <MainPage />
     </div>
   );
 }
