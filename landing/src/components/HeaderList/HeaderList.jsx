@@ -1,6 +1,6 @@
 import HeaderButton from "../HeaderButton/HeaderButton";
 import { useState } from "react";
-import Modal from "../Modal/Modal";
+import Modal from "../Modal";
 
 const contactsButtonName = "contacts";
 const aboutUsButtonName = "about us";
@@ -15,9 +15,22 @@ const HeaderButtons = [
 ];
 
 export default function HeaderList() {
-  const [isContactsModelOpened, setContactsModelOpened] = useState(false);
-  const openContactsModal = () => setContactsModelOpened(true);
-  const closeContactsModal = () => setContactsModelOpened(false);
+  const [isContactsModalOpened, setContactsModalOpened] = useState(false);
+  const openContactsModal = () => setContactsModalOpened(true);
+  const closeContactsModal = () => setContactsModalOpened(false);
+
+  const [isAboutUsModalOpened, setAboutUsModalOpened] = useState(false);
+  const openAboutUsModal = () => setAboutUsModalOpened(true);
+  const closeAboutUsModal = () => setAboutUsModalOpened(false);
+
+  const [isDocumentationModalOpened, setDocumentationModalOpened] =
+    useState(false);
+  const openDocumentationModal = () => setDocumentationModalOpened(true);
+  const closeDocumentationModal = () => setDocumentationModalOpened(false);
+
+  const [isLogInModalOpened, setLogInModalOpened] = useState(false);
+  const openLogInModalOpened = () => setLogInModalOpened(true);
+  const closeLogInModalOpened = () => setLogInModalOpened(false);
 
   return (
     <ul>
@@ -25,18 +38,38 @@ export default function HeaderList() {
         <HeaderButton onClick={openContactsModal}>
           {contactsButtonName}
         </HeaderButton>
-        <Modal isOpen={isContactsModelOpened} onClose={closeContactsModal}>
-          fancy model
+        <Modal isOpen={isContactsModalOpened} onClose={closeContactsModal}>
+          Contacts
         </Modal>
       </li>
       <li>
-        <HeaderButton> {aboutUsButtonName} </HeaderButton>
+        <HeaderButton onClick={openAboutUsModal}>
+          {aboutUsButtonName}
+        </HeaderButton>
+        <Modal isOpen={isAboutUsModalOpened} onClose={closeAboutUsModal}>
+          About Us
+        </Modal>
       </li>
+
       <li>
-        <HeaderButton> {documentationButtonName} </HeaderButton>
+        <HeaderButton onClick={openDocumentationModal}>
+          {documentationButtonName}
+        </HeaderButton>
+        <Modal
+          isOpen={isDocumentationModalOpened}
+          onClose={closeDocumentationModal}
+        >
+          Documentation
+        </Modal>
       </li>
+
       <li>
-        <HeaderButton> {loginButtonName} </HeaderButton>
+        <HeaderButton onClick={openLogInModalOpened}>
+          {loginButtonName}
+        </HeaderButton>
+        <Modal isOpen={isLogInModalOpened} onClose={closeLogInModalOpened}>
+          Log In
+        </Modal>
       </li>
     </ul>
   );
