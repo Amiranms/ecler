@@ -1,6 +1,7 @@
 import React from "react";
 import HeaderButton from "./HeaderButton/HeaderButton";
 import HeaderList from "./HeaderList/HeaderList";
+import { Link } from "react-router-dom";
 
 const Header = () => {
   const handleButtonClick = (buttonName) => {
@@ -9,7 +10,9 @@ const Header = () => {
 
   return (
     <header>
-      <img src="/image.png" className="logo" alt="Logo" />
+      <Link to="/">
+        <img src="/image.png" className="logo" alt="Logo" />{" "}
+      </Link>
       <nav>
         <HeaderList />
         <button className="user-icon-button">

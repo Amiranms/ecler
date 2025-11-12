@@ -1,4 +1,5 @@
 import ReactDom from "react-dom";
+import styles from "./Modal.module.css";
 
 const MODAL_STYLES = {
   position: "relative",
@@ -12,6 +13,7 @@ const MODAL_STYLES = {
   borderRadius: "8px",
   fontSize: "25px",
   boxShadow: "0 10px 30px rgba(0,0,0,0.6)",
+  padding: "30px",
 };
 
 const OVERLAY_STYLES = {
@@ -32,7 +34,6 @@ const MODAL_CLOSE_BUTTON_STYLES = {
   bottom: "20px",
   left: "50%",
   transform: "translateX(-50%)",
-  // background: "#007bff",
   border: "none",
   borderRadius: "8px",
   boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
@@ -43,17 +44,6 @@ const MODAL_CLOSE_BUTTON_STYLES = {
 
 const MODAL_CONTENT_STYLES = {};
 
-// const OVERLAY_STYLES = {
-//   position: "fixed",
-//   left: 0,
-//   top: 0,
-//   right: 0,
-//   bottom: 0,
-//   backgroundColor: "rgba(7, 246, 238, 0.1)",
-//   zIndex: 999,
-// };
-
-// children -> modalContent, button
 export default function Modal({
   children,
   onClose,
@@ -65,11 +55,11 @@ export default function Modal({
   }
   return ReactDom.createPortal(
     <>
-      <div style={OVERLAY_STYLES}>
-        <div style={MODAL_STYLES} open={isOpen}>
-          <p>{children}</p>
+      <div className={styles.overlay}>
+        <div className={styles.modal} open={isOpen}>
+          {children}
           {withCloseButton && (
-            <button style={MODAL_CLOSE_BUTTON_STYLES} onClick={onClose}>
+            <button className={styles.closeButton} onClick={onClose}>
               close
             </button>
           )}

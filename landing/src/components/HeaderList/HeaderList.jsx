@@ -1,18 +1,49 @@
 import HeaderButton from "../HeaderButton/HeaderButton";
-import { useState } from "react";
-import Modal from "../Modal";
+import { createElement, useState } from "react";
+import Modal from "../Modal/Modal";
+import LogInSection from "../LogInSection";
 
 const contactsButtonName = "contacts";
 const aboutUsButtonName = "about us";
 const documentationButtonName = "documentation";
 const loginButtonName = "log in";
 
-const HeaderButtons = [
-  { text: contactsButtonName, href: "#contacts" },
-  { text: aboutUsButtonName, href: "#contacts" },
-  { text: documentationButtonName, href: "#contacts" },
-  { text: loginButtonName, href: "#contacts" },
-];
+const HeaderListInfo = {
+  contactsButtonName: {
+    description: (
+      <div>
+        <strong>Mstoyan Amiran Usubovich</strong> <br />
+        Email: mstoian.au@phystech.edu <br />
+        tg: @der_ami
+      </div>
+    ),
+  },
+
+  aboutUsButtonName: {
+    description: (
+      <div>
+        <strong>Ecler</strong> <br />
+        Platform for collaborative learning, collaborations, and inspiration
+        search
+        <br />
+        The platform is equipped with a combined Miro-like workspace and AI
+        chat.
+      </div>
+    ),
+  },
+  documentationButtonName: {
+    description: (
+      <div>
+        <strong>No documentation!</strong> <br />
+        Improvise.
+      </div>
+    ),
+  },
+  loginButtonName: {
+    description: "Log in",
+    data: <LogInSection></LogInSection>,
+  },
+};
 
 export default function HeaderList() {
   const [isContactsModalOpened, setContactsModalOpened] = useState(false);
@@ -39,7 +70,7 @@ export default function HeaderList() {
           {contactsButtonName}
         </HeaderButton>
         <Modal isOpen={isContactsModalOpened} onClose={closeContactsModal}>
-          Contacts
+          {HeaderListInfo.contactsButtonName.description}
         </Modal>
       </li>
       <li>
@@ -47,7 +78,7 @@ export default function HeaderList() {
           {aboutUsButtonName}
         </HeaderButton>
         <Modal isOpen={isAboutUsModalOpened} onClose={closeAboutUsModal}>
-          About Us
+          {HeaderListInfo.aboutUsButtonName.description}
         </Modal>
       </li>
 
@@ -59,7 +90,7 @@ export default function HeaderList() {
           isOpen={isDocumentationModalOpened}
           onClose={closeDocumentationModal}
         >
-          Documentation
+          {HeaderListInfo.documentationButtonName.description}
         </Modal>
       </li>
 
@@ -68,7 +99,8 @@ export default function HeaderList() {
           {loginButtonName}
         </HeaderButton>
         <Modal isOpen={isLogInModalOpened} onClose={closeLogInModalOpened}>
-          Log In
+          {/* {HeaderListInfo.loginButtonName.description} */}
+          {HeaderListInfo.loginButtonName.data}
         </Modal>
       </li>
     </ul>
