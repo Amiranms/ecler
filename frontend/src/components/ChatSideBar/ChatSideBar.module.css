@@ -1,0 +1,28 @@
+.sideBar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  justify-content: flex-start;
+  width: 200px;
+  background-color: #ffffff;
+  border: 1px solid #2a71ff;
+  margin: 10px;
+  margin-bottom: 15px;
+  padding: 20px;
+  box-sizing: border-box;
+  border-radius: 15px;
+}
+
+.sideBarButton {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  height: 100px;
+  border-radius: 15px;
+  margin-top: 10px;
+}
+
+.sideBarButton:hover {
+  background-color: #ffffff;
+  transform: scale(1.07);
+}

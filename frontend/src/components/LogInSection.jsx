@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AuthenticatedUsers } from "../mock/MockUsers";
+import { Link } from "react-router-dom";
 
 const SUBMIT_BUTTON_STYLES = {
   position: "absolute",
@@ -47,7 +48,9 @@ export default function LogInSection() {
       {logedIn ? (
         <>
           <p> Welcome, {login} </p>
-          <button style={SUBMIT_BUTTON_STYLES}> GO </button>
+          <Link to="/chat">
+            <button style={SUBMIT_BUTTON_STYLES}> GO </button>
+          </Link>
         </>
       ) : (
         <form style={{ margin: "50px" }} onSubmit={handleSubmit}>
