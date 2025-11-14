@@ -11,6 +11,7 @@
   padding: 20px;
   box-sizing: border-box;
   border-radius: 15px;
+  overflow-y: auto;
 }
 
 .sideBarButton {
@@ -20,9 +21,77 @@
   height: 100px;
   border-radius: 15px;
   margin-top: 10px;
+  flex-shrink: 0;
 }
 
 .sideBarButton:hover {
   background-color: #ffffff;
   transform: scale(1.07);
+}
+
+.teamContainer {
+  margin: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  align-items: center;
+  overflow-y: auto;
+}
+
+.teamMember {
+  display: flex;
+  height: 60px;
+  width: 60px;
+  overflow: hidden;
+  border-radius: 50%;
+  margin-bottom: 10px;
+}
+
+.teamMember img {
+  object-fit: contain;
+}
+
+.chatContainer {
+  margin: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  align-items: center;
+}
+
+.chatEntry {
+  display: flex;
+  justify-content: center;
+  height: 80px;
+  width: 80px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  font-size: 50px;
+  background-color: rgb(219, 253, 253);
+  align-items: center;
+  border-radius: 15px;
+  border: 1px solid #2a71ff;
+}
+
+.addTeamChatButton {
+  display: flex;
+  justify-content: center;
+  /* align-items: center; */
+  overflow: hidden;
+  height: 40px;
+  width: 50px;
+  background-color: #ffffff;
+  border: none;
+}
+
+.addTeamChatButton:hover {
+  background-color: #ffffff;
+  cursor: pointer;
+  transform: scale(1.07);
+}
+
+.addTeamChatButton img {
+  object-fit: contain;
 }
