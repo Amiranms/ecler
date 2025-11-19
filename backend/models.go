@@ -10,10 +10,6 @@ type User struct {
 	Email     string    `gorm:"uniqueIndex;not null;size:255"`
 	Password  string    `gorm:"not null;size:255"` // have to be hashed
 	CreatedAt time.Time `gorm:"autoCreateTime"`
-
-	GroupMembers []GroupMember `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE"`
-	Messages     []Message     `gorm:"foreignKey:UserID;constraint:OnDelete:SET NULL"`
-	Materials    []Material    `gorm:"foreignKey:AuthorID;constraint:OnDelete:SET NULL"`
 }
 
 type Group struct {
@@ -23,8 +19,7 @@ type Group struct {
 	SessionID   string    `gorm:"type:uuid;uniqueIndex;not null"`
 	CreatedAt   time.Time `gorm:"autoCreateTime"`
 
-	Session RootSession   `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
-	Members []GroupMember `gorm:"foreignKey:GroupID;constraint:OnDelete:CASCADE"`
+	Session RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
 }
 
 type GroupMember struct {
@@ -50,8 +45,7 @@ type Chat struct {
 	SessionID string    `gorm:"type:uuid;uniqueIndex;not null"` // 1 to 1 в MVP
 	CreatedAt time.Time `gorm:"autoCreateTime"`
 
-	Session  RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
-	Messages []Message   `gorm:"foreignKey:ChatID;constraint:OnDelete:CASCADE"`
+	Session RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
 }
 
 type MessageMode string
@@ -70,9 +64,8 @@ type Message struct {
 	Mode      MessageMode `gorm:"type:varchar(20);not null;default:'chat';check:mode IN ('chat','quiz','roadmap')"`
 	CreatedAt time.Time   `gorm:"autoCreateTime;not null"`
 
-	Chat      Chat       `gorm:"foreignKey:ChatID;constraint:OnDelete:CASCADE"`
-	User      *User      `gorm:"foreignKey:UserID;constraint:OnDelete:SET NULL"`
-	Materials []Material `gorm:"foreignKey:MessageID;constraint:OnDelete:CASCADE"`
+	Chat Chat  `gorm:"foreignKey:ChatID;constraint:OnDelete:CASCADE"`
+	User *User `gorm:"foreignKey:UserID;constraint:OnDelete:SET NULL"`
 }
 
 type MaterialAttachmentType string
