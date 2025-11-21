@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import styles from "./ChatSideBar.module.css";
 import AddPrivateChatData from "../AddPrivateChatData/AddPrivateChatData";
 import SideBarActivityModal from "../SideBarActivityModal/SideBarActivityModal";
+import ChatEntry from "./ChatEntry";
+import AddButton from "./AddButton";
 
 export default function Chats() {
   // mocked yet, need counting state probably
@@ -11,12 +13,10 @@ export default function Chats() {
 
   return (
     <div className={styles.chatContainer}>
-      <div className={styles.chatEntry}>#1</div>
-      <div className={styles.chatEntry}>#2</div>
-      <div className={styles.chatEntry}>#3</div>
-      <button className={styles.addTeamChatButton} onClick={openAddChatModal}>
-        <img src="/plus-add-button.png"></img>
-      </button>
+      <ChatEntry> #1 </ChatEntry>
+      <ChatEntry> #2 </ChatEntry>
+      <ChatEntry> #3 </ChatEntry>
+      <AddButton onClick={openAddChatModal} imgSrc={"/plus-add-button.png"} />
       {isAddChatPressed && (
         <SideBarActivityModal
           isOpen={isAddChatPressed}

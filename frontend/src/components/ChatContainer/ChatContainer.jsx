@@ -4,9 +4,6 @@ import ChatSideBar from "../ChatSideBar/ChatSideBar";
 import MessageArea from "../MessageArea/MessageArea";
 import InputArea from "../InputArea/InputArea";
 
-// 0. реализовать всё в качестве одного компонента,
-// 1. вынести в разные компоненты
-
 export default function ChatContainer() {
   const [isSideBarOpened, setIsSideBarOpened] = useState(false);
 
