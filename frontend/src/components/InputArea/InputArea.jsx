@@ -1,4 +1,5 @@
 import styles from "./InputArea.module.css";
+import ChatButtons from "./ChatButtons";
 
 export default function InputArea() {
   return (
@@ -8,36 +9,7 @@ export default function InputArea() {
         type="text"
         placeholder="Введите сообщение..."
       />
-      <div className={styles.chatButtons}>
-        <div className={styles.chatModeButtons}>
-          <button className={styles.chatModeButton}>
-            <img src="/deepthing-atom.png" />
-            DeepThink
-          </button>
-          <button className={styles.chatModeButton}>
-            <img src="/web-button.png" />
-            Search
-          </button>
-          <button className={styles.chatModeButton}>
-            <img src="/quiz-button.png" />
-            Quiz
-          </button>
-          <button className={styles.chatModeButton}>
-            <img src="/roadmap-button.png" />
-            RoadMap
-          </button>
-        </div>
-        <div className={styles.chatControlButtons}>
-          <button className={styles.chatControlButton}>
-            <img src="/attach-file.png" />{" "}
-          </button>
-          <button
-            className={`${styles.chatControlButton} ${styles.chatControlButtonOutlined}`}
-          >
-            <img src="/up-arrow.png" />
-          </button>
-        </div>
-      </div>
+      <ChatButtons />
     </div>
   );
 }
