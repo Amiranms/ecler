@@ -12,12 +12,17 @@ const ControlButtonsList = [
   },
 ];
 
-export default function ChatControlButtons() {
+export default function ChatControlButtons({ onSend }) {
+  const cb = ControlButtonsList;
   return (
     <div className={styles.chatControlButtons}>
-      {ControlButtonsList.map((cb) => (
-        <ControlButton imgSrc={cb.imgSrc} isOutlined={cb.isOutlined} />
-      ))}
+      <ControlButton imgSrc={cb[0].imgSrc} isOutlined={cb[0].isOutlined} />
+      {/* TODO: replace with speciffic send button here */}
+      <ControlButton
+        imgSrc={cb[1].imgSrc}
+        isOutlined={cb[1].isOutlined}
+        onSend={onSend}
+      />
     </div>
   );
 }

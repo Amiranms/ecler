@@ -23,8 +23,10 @@ const ChatModeButtonsList = [
 export default function ChatModeButtons() {
   return (
     <div className={styles.chatModeButtons}>
-      {ChatModeButtonsList.map((mb) => (
-        <ModeButton imgSrc={mb.ImgSrc}>{mb.text}</ModeButton>
+      {ChatModeButtonsList.map((mb, index) => (
+        <ModeButton key={index} imgSrc={mb.ImgSrc}>
+          {mb.text}
+        </ModeButton>
       ))}
     </div>
   );

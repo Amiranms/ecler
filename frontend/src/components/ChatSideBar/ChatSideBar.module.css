@@ -41,6 +41,7 @@
 
 .teamMember {
   display: flex;
+  /* flex-direction: column; */
   height: 60px;
   width: 60px;
   overflow: hidden;
