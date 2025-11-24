@@ -8,7 +8,7 @@ const aboutUsButtonName = "about us";
 const documentationButtonName = "documentation";
 const loginButtonName = "log in";
 
-const HeaderListInfo = {
+export const HeaderListInfo = {
   contactsButtonName: {
     description: (
       <div>
