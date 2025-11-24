@@ -1,29 +1,23 @@
 import { createSlice } from "@reduxjs/toolkit";
+import createUser from "../../entities/User";
 
 const userSlice = createSlice({
   name: "user",
 
   initialState: {
-    id: null,
-    currentUser: null,
-    isLoggedIn: false,
-    srcImg: null,
+    currentUser: createUser(),
+    logged: false,
   },
 
   reducers: {
     setUser(state, action) {
-      let p = action.payload;
-      state.currentUser = p.currentUser;
-      state.isLoggedIn = true;
-      state.srcImg = p.srcImg;
-      state.id = p.id;
+      state.currentUser = createUser(action.payload);
+      state.logged = true;
     },
 
     clearUser(state) {
-      state.currentUser = null;
-      state.isLoggedIn = false;
-      state.srcImg = null;
-      state.id = null;
+      state.currentUser = createUser();
+      state.logged = null;
     },
   },
 });

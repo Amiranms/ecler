@@ -24,7 +24,7 @@ export default function LogInSection() {
 
   const currentUser = useSelector((state) => state.user.currentUser);
   const dispatch = useDispatch();
-  console.log(currentUser);
+  
   const handleLoginChange = (event) => {
     setLogin(event.target.value);
   };
@@ -45,11 +45,9 @@ export default function LogInSection() {
           id: user.id,
           currentUser: user.login,
           isLoggedIn: true,
-          imgSrc: user.imgSrc,
+          avatarUrl: user.avatarUrl,
         })
       );
-      
-      console.log(currentUser);
     } else {
       console.log("fail");
       setError("Incorrect login or password");

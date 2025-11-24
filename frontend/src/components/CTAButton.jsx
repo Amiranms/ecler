@@ -6,19 +6,17 @@ import { HeaderListInfo } from "./HeaderList/HeaderList";
 import Modal from "./Modal/Modal";
 
 const CTAButton = () => {
-  const userId = useSelector((state) => state.user.id);
+  const logged = useSelector((state) => state.user.logged);
   const [isAuthorized, setAuthorized] = useState(false);
   const [isLogInModalOpened, setLogInModalOpened] = useState(false);
   const openLogInModalOpened = () => setLogInModalOpened(true);
   const closeLogInModalOpened = () => setLogInModalOpened;
 
   const handleStartClick = () => {
-    console.log("start cook button click");
-    if (!userId) {
+    if (!logged) {
       openLogInModalOpened();
       return;
     }
-    console.log("authorized");
     setAuthorized(true);
   };
 

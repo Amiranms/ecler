@@ -16,7 +16,7 @@ export default function Chats() {
       <ChatEntry> #1 </ChatEntry>
       <ChatEntry> #2 </ChatEntry>
       <ChatEntry> #3 </ChatEntry>
-      <AddButton onClick={openAddChatModal} imgSrc={"/plus-add-button.png"} />
+      <AddButton onClick={openAddChatModal} avatarUrl={"/plus-add-button.png"} />
       {isAddChatPressed && (
         <SideBarActivityModal
           isOpen={isAddChatPressed}

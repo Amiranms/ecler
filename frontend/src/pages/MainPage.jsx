@@ -6,19 +6,19 @@ import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 export default function MainPage() {
-  const userId = useSelector((state) => state.user.id);
+  const logged = useSelector((state) => state.user.logged);
   return (
     <>
       <Header />
       <section id="home">
         <Hero />
         <MediaContainer />
-        {!(userId === null) && (
+        {logged && (
           <Link to="/chat">
             <CTAButton />
           </Link>
         )}
-        {userId === null && <CTAButton />}
+        {!logged && <CTAButton />}
       </section>
     </>
   );

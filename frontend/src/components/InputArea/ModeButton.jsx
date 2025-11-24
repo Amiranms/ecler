@@ -1,9 +1,9 @@
 import styles from "./InputArea.module.css";
 
-export default function ModeButton({ children, imgSrc }) {
+export default function ModeButton({ children, avatarUrl }) {
   return (
     <button className={styles.chatModeButton}>
-      <img src={imgSrc} />
+      <img src={avatarUrl} />
       {children}
     </button>
   );

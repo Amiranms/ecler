@@ -1,9 +1,9 @@
 import styles from "./ChatSideBar.module.css";
 
-export default function AddButton({ onClick, imgSrc }) {
+export default function AddButton({ onClick, avatarUrl }) {
   return (
     <button className={styles.addTeamChatButton} onClick={onClick}>
-      <img src={imgSrc}></img>
+      <img src={avatarUrl}></img>
     </button>
   );
 }

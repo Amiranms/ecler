@@ -1,7 +1,7 @@
 import styles from "./InputArea.module.css";
 
 export default function ControlButton({
-  imgSrc,
+  avatarUrl,
   onSend = () => {
     console.log("press");
   },
@@ -14,7 +14,7 @@ export default function ControlButton({
       }`}
       onClick={onSend}
     >
-      <img src={imgSrc} />
+      <img src={avatarUrl} />
     </button>
   );
 }
