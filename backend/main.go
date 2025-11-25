@@ -5,17 +5,25 @@ import (
 	"log"
 	"os"
 
+	"github.com/joho/godotenv"
+
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
 func main() {
+	err := godotenv.Load()
+
+	if err != nil {
+		panic(".env not found")
+	}
+
 	dbHost := getEnv("DB_HOST", "localhost")
-	dbUser := getEnv("DB_USER", "postgres")
-	dbPassword := getEnv("DB_PASSWORD", "")
-	dbName := getEnv("DB_NAME", "ecler_storage")
-	dbPort := getEnv("DB_PORT", "5432")
+	dbUser := getEnv("POSTGRES_USER", "postgres")
+	dbPassword := getEnv("POSTGRES_PASSWORD", "")
+	dbName := getEnv("POSTGRES_DB", "ecler_storage")
+	dbPort := getEnv("POSTGRES_PORT", "5432")
 	dbSSLMode := getEnv("DB_SSLMODE", "disable")
 
 	if dbPassword == "" {
