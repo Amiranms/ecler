@@ -1,8 +1,21 @@
-package main
+package models
 
 import (
 	"time"
+
+	"gorm.io/gorm"
 )
+
+type TestUser struct {
+	gorm.Model
+	Name string
+}
+
+type TestPost2 struct {
+	gorm.Model
+	UserId   int      `gorm:"not null"`
+	TestUser TestUser `gorm:"foreignKey:UserId;references:ID"`
+}
 
 type User struct {
 	ID        string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`

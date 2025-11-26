@@ -1,48 +1,24 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"os"
+	"net/http"
 
-	"github.com/joho/godotenv"
+	"ecler.com/m/controllers"
+	"ecler.com/m/initializers"
+	"ecler.com/m/models"
 
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	"github.com/gin-gonic/gin"
 )
 
+func init() {
+	initializers.LoadEnvVariables()
+	initializers.ConenctToDB()
+}
+
 func main() {
-	err := godotenv.Load()
 
-	if err != nil {
-		panic(".env not found")
-	}
-
-	dbHost := getEnv("DB_HOST", "localhost")
-	dbUser := getEnv("POSTGRES_USER", "postgres")
-	dbPassword := getEnv("POSTGRES_PASSWORD", "")
-	dbName := getEnv("POSTGRES_DB", "ecler_storage")
-	dbPort := getEnv("POSTGRES_PORT", "5432")
-	dbSSLMode := getEnv("DB_SSLMODE", "disable")
-
-	if dbPassword == "" {
-		log.Fatal("DB_PASSWORD is not set")
-	}
-
-	dsn := fmt.Sprintf(
-		"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
-		dbHost, dbUser, dbPassword, dbName, dbPort, dbSSLMode,
-	)
-
-	config := &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
-	}
-
-	db, err := gorm.Open(postgres.Open(dsn), config)
-	if err != nil {
-		log.Fatal("Failed to connect to database:", err)
-	}
+	db := initializers.DB
 
 	sqlDB, err := db.DB()
 	if err != nil {
@@ -56,23 +32,40 @@ func main() {
 	// migrations
 
 	err = db.AutoMigrate(
-		&User{},
-		&RootSession{},
-		&Group{},
-		&GroupMember{},
-		&Chat{},
-		&Message{},
-		&Material{},
+		&models.User{},
+		&models.RootSession{},
+		&models.Group{},
+		&models.GroupMember{},
+		&models.Chat{},
+		&models.Message{},
+		&models.Material{},
+		&models.TestUser{},
+		&models.TestPost2{},
 	)
+
 	if err != nil {
 	}
 
 	log.Println("Migrations successfuly done")
-}
 
-func getEnv(key, defaultValue string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
+	// Create a Gin router with default middleware (logger and recovery)
+	r := gin.Default()
+
+	// Define a simple GET endpoint
+	r.GET("/ping", func(c *gin.Context) {
+		// Return JSON response
+		c.JSON(http.StatusOK, gin.H{
+			"message": "pong",
+		})
+	})
+
+	r.POST("/create", controllers.CreateUser)
+	// Start server on port 8080 (default)
+	// Server will listen on 0.0.0.0:8080 (localhost:8080 on Windows)
+
+	backendPort := initializers.GetEnv("BACKEND_PORT", "3000")
+	if err := r.Run(":" + backendPort); err != nil {
+		log.Fatalf("failed to run server: %v", err)
 	}
-	return defaultValue
+
 }
