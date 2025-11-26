@@ -60,8 +60,10 @@ func main() {
 	})
 
 	r.POST("/create", controllers.CreateUser)
-	// Start server on port 8080 (default)
-	// Server will listen on 0.0.0.0:8080 (localhost:8080 on Windows)
+	r.GET("/users", controllers.ReadUsers)
+	r.GET("/users/:id", controllers.ShowUser)
+	r.PUT("/users/:id", controllers.UpdateUser)
+	r.DELETE("/users/:id", controllers.DeleteUser)
 
 	backendPort := initializers.GetEnv("BACKEND_PORT", "3000")
 	if err := r.Run(":" + backendPort); err != nil {
