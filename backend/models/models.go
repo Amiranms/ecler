@@ -18,45 +18,43 @@ type TestPost2 struct {
 }
 
 type User struct {
-	ID        string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
+	gorm.Model
 	Name      string    `gorm:"not null;size:255"`
 	Email     string    `gorm:"uniqueIndex;not null;size:255"`
-	Password  string    `gorm:"not null;size:255"` // have to be hashed
+	Password  string    `gorm:"not null;size:255"` // TODO: have to be hashed
 	CreatedAt time.Time `gorm:"autoCreateTime"`
 }
 
 type Group struct {
-	ID          string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	Name        string    `gorm:"not null;size:255"`
-	Description string    `gorm:"type:text"`
-	SessionID   string    `gorm:"type:uuid;uniqueIndex;not null"`
-	CreatedAt   time.Time `gorm:"autoCreateTime"`
+	gorm.Model
+	Name        string `gorm:"not null;size:255"`
+	Description string `gorm:"type:text"`
+	SessionID   string `gorm:"type:uuid;uniqueIndex;not null"`
 
 	Session RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
 }
 
 type GroupMember struct {
-	ID         string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	UserID     string    `gorm:"type:uuid;not null;index"`
-	GroupID    string    `gorm:"type:uuid;not null;index"`
-	IsOwner    bool      `gorm:"default:false;not null"`
-	Role       string    `gorm:"type:varchar(50);not null;default:'member'"`
-	Permission string    `gorm:"type:varchar(50);not null;default:'read'"`
-	JoinedAt   time.Time `gorm:"autoCreateTime;not null"`
+	gorm.Model
+	UserID     string `gorm:"type:uuid;not null;index"`
+	GroupID    string `gorm:"type:uuid;not null;index"`
+	IsOwner    bool   `gorm:"default:false;not null"`
+	Role       string `gorm:"type:varchar(50);not null;default:'member'"`
+	Permission string `gorm:"type:varchar(50);not null;default:'read'"`
 
 	User  User  `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE"`
 	Group Group `gorm:"foreignKey:GroupID;constraint:OnDelete:CASCADE"`
 }
 
 type RootSession struct {
+	gorm.Model
 	ID        string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
 	CreatedAt time.Time `gorm:"autoCreateTime"`
 }
 
 type Chat struct {
-	ID        string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	SessionID string    `gorm:"type:uuid;uniqueIndex;not null"` // 1 to 1 в MVP
-	CreatedAt time.Time `gorm:"autoCreateTime"`
+	gorm.Model
+	SessionID string `gorm:"type:uuid;uniqueIndex;not null"` // 1 to 1 в MVP
 
 	Session RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
 }
@@ -70,12 +68,11 @@ const (
 )
 
 type Message struct {
-	ID        string      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	ChatID    string      `gorm:"type:uuid;not null;index"`
-	UserID    *string     `gorm:"type:uuid;index"`
-	Content   string      `gorm:"type:text;not null"`
-	Mode      MessageMode `gorm:"type:varchar(20);not null;default:'chat';check:mode IN ('chat','quiz','roadmap')"`
-	CreatedAt time.Time   `gorm:"autoCreateTime;not null"`
+	gorm.Model
+	ChatID  string      `gorm:"type:uuid;not null;index"`
+	UserID  *string     `gorm:"type:uuid;index"`
+	Content string      `gorm:"type:text;not null"`
+	Mode    MessageMode `gorm:"type:varchar(20);not null;default:'chat';check:mode IN ('chat','quiz','roadmap')"`
 
 	Chat Chat  `gorm:"foreignKey:ChatID;constraint:OnDelete:CASCADE"`
 	User *User `gorm:"foreignKey:UserID;constraint:OnDelete:SET NULL"`
@@ -89,13 +86,12 @@ const (
 )
 
 type Material struct {
-	ID         string                 `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
+	gorm.Model
 	MessageID  *string                `gorm:"type:uuid;index"`
 	SessionID  *string                `gorm:"type:uuid;index"`
 	AttachedTo MaterialAttachmentType `gorm:"type:varchar(20);not null;check:attached_to IN ('message','session')"`
 	AuthorID   string                 `gorm:"type:uuid;not null;index"`
 	FilePath   string                 `gorm:"not null;size:500"`
-	CreatedAt  time.Time              `gorm:"autoCreateTime;not null"`
 
 	Message *Message     `gorm:"foreignKey:MessageID;constraint:OnDelete:CASCADE"`
 	Session *RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`

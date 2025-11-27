@@ -1,34 +1,77 @@
 package controllers
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 
-	"ecler.com/m/initializers"
-	"ecler.com/m/models"
+	"ecler.com/m/repository"
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
+
+type Service interface {
+}
+
+type Controllers struct {
+	port    string
+	service Service
+	r       *gin.Engine
+}
+
+func NewControllers(port string, service Service) *Controllers {
+
+	return &Controllers{
+		port:    port,
+		service: service,
+		r:       gin.Default(),
+	}
+}
+
+func (c Controllers) Init() {
+
+	// Define a simple GET endpoint
+	c.r.GET("/ping", func(c *gin.Context) {
+		// Return JSON response
+		c.JSON(http.StatusOK, gin.H{
+			"message": "pong",
+		})
+	})
+
+	c.r.POST("/create", CreateUser)
+	c.r.GET("/users", ReadUsers)
+	c.r.GET("/users/:id", ShowUser)
+	c.r.PUT("/users/:id", UpdateUser)
+	c.r.DELETE("/users/:id", DeleteUser)
+
+}
+
+func (c Controllers) Serve() {
+	if err := c.r.Run(":" + c.port); err != nil {
+		log.Println("failed to run server: %v", err)
+	}
+}
 
 func CreateUser(c *gin.Context) {
 	// Parse body
 	var body struct {
+		Name string
 		Text string
 		Body string
 	}
 	c.Bind(&body)
 
 	// Create user
-	u := models.TestUser{Name: "Amiran"}
-	r := initializers.DB.Create(&u)
-	if r.Error != nil {
-		log.Fatal("CreateUser: failed to create a user")
+	rep := repository.NewRepository()
+	rep.ConenctToDB()
+	u, err := rep.CreateUser(body.Name)
+
+	if err != nil {
+		log.Println("CreateUser: user creation failed")
+		return
 	}
 	// Return JSON response
 	c.JSON(http.StatusOK, gin.H{
 		"message": "create",
-		"user":    &u,
+		"user":    u,
 		"body":    body.Body,
 		"text":    body.Text,
 	})
@@ -38,12 +81,18 @@ func ReadUsers(c *gin.Context) {
 	// Parse body
 
 	// Create user
-	var us []models.TestUser
-	initializers.DB.Find(&us)
+	rep := repository.NewRepository()
+	rep.ConenctToDB()
+	us, err := rep.ReadUsers()
+	if err != nil {
+		log.Println("ReadUsers: reading users failed")
+		return
+	}
+
 	// Return JSON response
 	c.JSON(http.StatusOK, gin.H{
 		"message": "ReadUsers",
-		"users":   us,
+		"users":   &us,
 	})
 }
 
@@ -53,9 +102,19 @@ func ShowUser(c *gin.Context) {
 
 	// find user
 
-	var u models.TestUser
-
-	initializers.DB.First(&u, id)
+	rep := repository.NewRepository()
+	rep.ConenctToDB()
+	u, err := rep.ShowUser(id)
+	if err != nil {
+		log.Println("ShowUser: reading user failed")
+		c.Status(404)
+		c.JSON(http.StatusNotFound,
+			gin.H{
+				"status":  "failed",
+				"message": "user not found",
+			})
+		return
+	}
 
 	// return respons
 	c.JSON(http.StatusOK,
@@ -76,15 +135,20 @@ func UpdateUser(c *gin.Context) {
 	}
 
 	c.Bind(&UpdateBody)
-	fmt.Println(UpdateBody)
 	// find user
-	var u models.TestUser
 
-	initializers.DB.First(&u, id)
-
-	// update user
-	initializers.DB.Model(&u).Updates(models.TestUser{Name: UpdateBody.Name})
-
+	rep := repository.NewRepository()
+	rep.ConenctToDB()
+	u, err := rep.UpdateUser(id, UpdateBody.Name)
+	if err != nil {
+		log.Println("UpdateUser: updating user failed")
+		c.Status(409)
+		c.JSON(http.StatusNotFound,
+			gin.H{
+				"status": "failed",
+			})
+		return
+	}
 	// response with it
 	c.JSON(http.StatusOK,
 		gin.H{
@@ -95,9 +159,9 @@ func UpdateUser(c *gin.Context) {
 
 func DeleteUser(c *gin.Context) {
 	id := c.Param("id")
-
-	db := initializers.DB
-	_, err := gorm.G[models.TestUser](db).Where("id = ?", id).Delete(c)
+	rep := repository.NewRepository()
+	rep.ConenctToDB()
+	err := rep.DeleteUser(id)
 
 	if err != nil {
 		c.Status(http.StatusNoContent)
@@ -105,5 +169,4 @@ func DeleteUser(c *gin.Context) {
 	}
 
 	c.Status(http.StatusOK)
-
 }
