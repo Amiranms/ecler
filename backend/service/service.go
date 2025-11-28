@@ -2,15 +2,18 @@ package service
 
 import (
 	"context"
+	"fmt"
 
 	"ecler.com/m/domain"
 )
 
 // в тестах можно мокать Storage обычной
 // реализцией через записиь в файл и обратно
-
 type Repository interface {
-	CreateUser(context.Context, domain.User) error
+	CreateUser(context.Context, domain.User) (domain.User, error) 
+	CreateRootSession(context.Context) (domain.Session, error)
+	CreateGroup(context.Context, domain.Group) (domain.Group, error)
+	MakeUserRoot(context.Context, domain.Group, domain.User) error
 }
 
 type Service struct {
@@ -23,5 +26,36 @@ func NewService(r Repository) *Service {
 	}
 }
 func (s *Service) CreateUser(ctx context.Context, user domain.User) error {
-	return s.r.CreateUser(ctx, user)
+	// важно, при создании пользователя также необходимо создать группу
+	// это будет рутовая группая пользака. К ней будет привязана также сессия
+
+	createdUser, err := s.r.CreateUser(ctx, user)
+	if err != nil {
+		return err
+	}
+	// TODO: здесь теоретически возможна ситуация, что пользак остался без рутовой сессии
+	return s.CreateUserRootGroup(ctx, createdUser)
+}
+
+func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) error {
+	sess, err := s.r.CreateRootSession(ctx)
+	if err != nil {
+		return fmt.Errorf("session creation failed:%w", err)
+	}
+	gname := user.Name + "-root-group"
+	g := domain.Group{
+		Name:        gname,
+		RootSession: sess,
+	}
+	createdGroup, err := s.r.CreateGroup(ctx, g)
+	if err != nil {
+		return fmt.Errorf("root group creation failed:%w", err)
+	}
+
+	err = s.r.MakeUserRoot(ctx, createdGroup, user)
+	if err != nil {
+		return fmt.Errorf("add user root group failed:%w", err)
+	}
+
+	return nil
 }

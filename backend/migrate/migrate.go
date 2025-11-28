@@ -14,6 +14,7 @@ func init() {
 
 func main() {
 	r := repository.NewRepository()
+	r.ConenctToDB()
 	db := r.GetDB()
 	sqlDB, err := db.DB()
 	if err != nil {

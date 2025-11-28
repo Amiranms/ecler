@@ -54,7 +54,7 @@ func (r *Repository) GetDB() *gorm.DB {
 	return r.db
 }
 
-func (r *Repository) CreateUser(ctx context.Context, user domain.User) error {
+func (r *Repository) CreateUser(ctx context.Context, user domain.User) (domain.User, error) {
 	u := models.User{
 		Name:     user.Name,
 		Email:    user.Email,
@@ -64,9 +64,60 @@ func (r *Repository) CreateUser(ctx context.Context, user domain.User) error {
 	res := r.db.WithContext(ctx).Create(&u)
 	if res.Error != nil {
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return domain.User{}, ctx.Err()
 		}
 		log.Print("CreateUser: failed to create a user")
+		return domain.User{}, res.Error
+	}
+
+	return domain.User{
+		ID:       u.ID,
+		Name:     u.Name,
+		Email:    u.Email,
+		Password: "",
+	}, nil
+}
+
+func (r *Repository) CreateRootSession(ctx context.Context) (domain.Session, error) {
+	m := models.RootSession{}
+	res := r.db.WithContext(ctx).Create(&m)
+	if res.Error != nil {
+		return domain.Session{}, res.Error
+	}
+
+	return domain.Session{ID: m.ID}, nil
+}
+
+func (r *Repository) CreateGroup(ctx context.Context, g domain.Group) (domain.Group, error) {
+	m := models.Group{
+		Name:        g.Name,
+		Description: g.Description,
+		SessionID:   g.RootSession.ID,
+	}
+	res := r.db.WithContext(ctx).Create(&m)
+	if res.Error != nil {
+		return domain.Group{}, res.Error
+	}
+	return domain.Group{
+		ID:          m.ID,
+		Name:        m.Name,
+		Description: m.Description,
+		RootSession: domain.Session{ID: m.SessionID},
+	}, nil
+}
+
+func (r *Repository) MakeUserRoot(
+	ctx context.Context,
+	g domain.Group,
+	u domain.User,
+) error {
+	m := models.GroupMember{
+		UserID:  u.ID,
+		GroupID: g.ID,
+		IsOwner: true,
+	}
+	res := r.db.WithContext(ctx).Create(&m)
+	if res.Error != nil {
 		return res.Error
 	}
 	return nil

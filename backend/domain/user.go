@@ -1,7 +1,10 @@
 package domain
 
 type User struct {
-	Name     string
-	Password string
-	Email    string
+	ID        uint
+	Name      string
+	Password  string
+	Email     string
+	RootGroup Group
+	Groups    []Group
 }
