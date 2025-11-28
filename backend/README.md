@@ -105,3 +105,24 @@ Material
 
 11. **Добавление сообщения (может быть с материалом, всё в схеме)**
     - `POST /api/v1/chat?id=X`
+
+---
+стурктура папок к которой я хотел бы по итогу приди: 
+
+backend/
+├── internal/
+│   ├── handler/        # HTTP handlers
+│   │   ├── user_controller.go
+│   │   └── group_controller.go
+│   ├── services/           # Business Rules
+│   │   ├── user_service.go
+│   │   └── interfaces.go   # Service Interfaces
+│   ├── repository/         # DB
+│   │   ├── user_repository.go
+│   │   └── interfaces.go   # Repository Interfaces
+│   ├── dto/                # Data Transfer Objects
+│   │   ├── request/
+│   │   └── response/
+│   └── domain/             # Domain Models 
+├── models/                 # ORM Models 
+└── main.go                 # Dependency Injection

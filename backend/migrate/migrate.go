@@ -5,16 +5,16 @@ import (
 
 	"ecler.com/m/initializers"
 	"ecler.com/m/models"
+	"ecler.com/m/repository"
 )
 
 func init() {
 	initializers.LoadEnvVariables()
-	initializers.ConenctToDB()
 }
 
 func main() {
-	db := initializers.DB
-
+	r := repository.NewRepository()
+	db := r.GetDB()
 	sqlDB, err := db.DB()
 	if err != nil {
 		log.Fatalf("Failed to connect to db: %v", err)
@@ -34,8 +34,6 @@ func main() {
 		&models.Chat{},
 		&models.Message{},
 		&models.Material{},
-		&models.TestUser{},
-		&models.TestPost2{},
 	)
 
 	if err != nil {

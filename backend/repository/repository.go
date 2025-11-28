@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 
+	"ecler.com/m/domain"
 	"ecler.com/m/initializers"
 	"ecler.com/m/models"
 	"gorm.io/driver/postgres"
@@ -21,7 +22,6 @@ func NewRepository() *Repository {
 }
 
 func (r *Repository) ConenctToDB() {
-	initializers.LoadEnvVariables()
 	GetEnv := initializers.GetEnv
 	dbHost := GetEnv("DB_HOST", "localhost")
 	dbUser := GetEnv("POSTGRES_USER", "postgres")
@@ -50,57 +50,69 @@ func (r *Repository) ConenctToDB() {
 	}
 }
 
-func (r *Repository) CreateUser(name string) (*models.TestUser, error) {
-	u := models.TestUser{Name: name}
-	res := r.db.Create(&u)
+func (r *Repository) GetDB() *gorm.DB {
+	return r.db
+}
+
+func (r *Repository) CreateUser(ctx context.Context, user domain.User) error {
+	u := models.User{
+		Name:     user.Name,
+		Email:    user.Email,
+		Password: user.Password,
+	}
+
+	res := r.db.WithContext(ctx).Create(&u)
 	if res.Error != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		log.Print("CreateUser: failed to create a user")
-		return nil, res.Error
+		return res.Error
 	}
-	return &u, nil
+	return nil
 }
 
-func (r *Repository) ReadUsers() ([]models.TestUser, error) {
-	var us []models.TestUser
-	res := r.db.Find(&us)
-	if res.Error != nil {
-		log.Println("Users not found in DB")
-		return nil, res.Error
-	}
-	return us, nil
-}
+// func (r *Repository) ReadUsers() ([]models.TestUser, error) {
+// 	var us []models.TestUser
+// 	res := r.db.Find(&us)
+// 	if res.Error != nil {
+// 		log.Println("Users not found in DB")
+// 		return nil, res.Error
+// 	}
+// 	return us, nil
+// }
 
-func (r *Repository) ShowUser(id string) (models.TestUser, error) {
-	var u models.TestUser
-	res := r.db.First(&u, id)
-	if res.Error != nil {
-		log.Println("ShowUser failed")
-		return models.TestUser{}, res.Error
-	}
-	return u, nil
-}
+// func (r *Repository) ShowUser(id string) (models.TestUser, error) {
+// 	var u models.TestUser
+// 	res := r.db.First(&u, id)
+// 	if res.Error != nil {
+// 		log.Println("ShowUser failed")
+// 		return models.TestUser{}, res.Error
+// 	}
+// 	return u, nil
+// }
 
-func (r *Repository) UpdateUser(id string, name string) (models.TestUser, error) {
-	var u models.TestUser
+// func (r *Repository) UpdateUser(id string, name string) (models.TestUser, error) {
+// 	var u models.TestUser
 
-	res := r.db.Model(&models.TestUser{}).Where("id = ?", id).Updates(models.TestUser{Name: name})
-	if res.Error != nil {
-		log.Println("Error while updating in db")
-		return models.TestUser{}, res.Error
-	}
+// 	res := r.db.Model(&models.TestUser{}).Where("id = ?", id).Updates(models.TestUser{Name: name})
+// 	if res.Error != nil {
+// 		log.Println("Error while updating in db")
+// 		return models.TestUser{}, res.Error
+// 	}
 
-	if res.RowsAffected == 0 {
-		log.Println("User not found in db")
-		return models.TestUser{}, fmt.Errorf("user not found")
-	}
+// 	if res.RowsAffected == 0 {
+// 		log.Println("User not found in db")
+// 		return models.TestUser{}, fmt.Errorf("user not found")
+// 	}
 
-	r.db.First(&u, id)
+// 	r.db.First(&u, id)
 
-	return u, nil
-}
+// 	return u, nil
+// }
 
-func (r *Repository) DeleteUser(id string) error {
-	ctx := context.Background()
-	_, err := gorm.G[models.TestUser](r.db).Where("id = ?", id).Delete(ctx)
-	return err
-}
+// func (r *Repository) DeleteUser(id string) error {
+// 	ctx := context.Background()
+// 	_, err := gorm.G[models.TestUser](r.db).Where("id = ?", id).Delete(ctx)
+// 	return err
+// }

@@ -1,0 +1,172 @@
+package handler
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+
+	"ecler.com/m/domain"
+	"ecler.com/m/dto"
+	"github.com/gin-gonic/gin"
+)
+
+type Service interface {
+	CreateUser(context.Context, domain.User) error
+}
+
+type Handler struct {
+	port string
+	s    Service
+	r    *gin.Engine
+}
+
+func NewHandler(port string, service Service) *Handler {
+
+	return &Handler{
+		port: port,
+		s:    service,
+		r:    gin.Default(),
+	}
+}
+
+func (h Handler) Init() {
+
+	h.r.GET("/ping", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"message": "pong",
+		})
+	})
+
+	h.r.POST("/create", h.CreateUser)
+	// h.r.GET("/users", ReadUsers)
+	// h.r.GET("/users/:id", ShowUser)
+	// h.r.PUT("/users/:id", UpdateUser)
+	// h.r.DELETE("/users/:id", DeleteUser)
+
+}
+
+func (c Handler) ServeAndListen() {
+	if err := c.r.Run(":" + c.port); err != nil {
+		log.Printf("failed to run server: %v", err)
+	}
+}
+
+func (h Handler) CreateUser(c *gin.Context) {
+	var body dto.CreateUserRequest
+	c.Bind(&body)
+
+	u := domain.User{
+		Name:     body.Name,
+		Email:    body.Email,
+		Password: body.Password,
+	}
+
+	err := h.s.CreateUser(c.Request.Context(), u)
+	if err != nil {
+		log.Println("CreateUser: user creation failed")
+		c.JSON(http.StatusConflict, fmt.Errorf("user creation failed:%w", err))
+		return
+	}
+
+	res := &dto.CreateUserResponse{
+		Status: "ok",
+		Name:   u.Name,
+		Email:  u.Email,
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+// func ReadUsers(c *gin.Context) {
+// 	// Parse body
+
+// 	// Create user
+// 	rep := repository.NewRepository()
+// 	rep.ConenctToDB()
+// 	us, err := rep.ReadUsers()
+// 	if err != nil {
+// 		log.Println("ReadUsers: reading users failed")
+// 		return
+// 	}
+
+// 	// Return JSON response
+// 	c.JSON(http.StatusOK, gin.H{
+// 		"message": "ReadUsers",
+// 		"users":   &us,
+// 	})
+// }
+
+// func ShowUser(c *gin.Context) {
+// 	// get id or ur
+// 	id := c.Param("id")
+
+// 	// find user
+
+// 	rep := repository.NewRepository()
+// 	rep.ConenctToDB()
+// 	u, err := rep.ShowUser(id)
+// 	if err != nil {
+// 		log.Println("ShowUser: reading user failed")
+// 		c.Status(404)
+// 		c.JSON(http.StatusNotFound,
+// 			gin.H{
+// 				"status":  "failed",
+// 				"message": "user not found",
+// 			})
+// 		return
+// 	}
+
+// 	// return respons
+// 	c.JSON(http.StatusOK,
+// 		gin.H{
+// 			"user": u,
+// 		},
+// 	)
+// }
+
+// func UpdateUser(c *gin.Context) {
+// 	// get id from the URL
+// 	id := c.Param("id")
+
+// 	// get data from body req
+
+// 	var UpdateBody struct {
+// 		Name string
+// 	}
+
+// 	c.Bind(&UpdateBody)
+// 	// find user
+
+// 	rep := repository.NewRepository()
+// 	rep.ConenctToDB()
+// 	u, err := rep.UpdateUser(id, UpdateBody.Name)
+// 	if err != nil {
+// 		log.Println("UpdateUser: updating user failed")
+// 		c.Status(409)
+// 		c.JSON(http.StatusNotFound,
+// 			gin.H{
+// 				"status": "failed",
+// 			})
+// 		return
+// 	}
+// 	// response with it
+// 	c.JSON(http.StatusOK,
+// 		gin.H{
+// 			"user": u,
+// 		},
+// 	)
+// }
+
+// func DeleteUser(c *gin.Context) {
+// 	id := c.Param("id")
+// 	rep := repository.NewRepository()
+// 	rep.ConenctToDB()
+// 	err := rep.DeleteUser(id)
+
+// 	if err != nil {
+// 		c.Status(http.StatusNoContent)
+// 		return
+// 	}
+
+// 	c.Status(http.StatusOK)
+// }

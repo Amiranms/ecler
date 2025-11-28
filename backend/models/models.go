@@ -1,28 +1,14 @@
 package models
 
 import (
-	"time"
-
 	"gorm.io/gorm"
 )
 
-type TestUser struct {
-	gorm.Model
-	Name string
-}
-
-type TestPost2 struct {
-	gorm.Model
-	UserId   int      `gorm:"not null"`
-	TestUser TestUser `gorm:"foreignKey:UserId;references:ID"`
-}
-
 type User struct {
 	gorm.Model
-	Name      string    `gorm:"not null;size:255"`
-	Email     string    `gorm:"uniqueIndex;not null;size:255"`
-	Password  string    `gorm:"not null;size:255"` // TODO: have to be hashed
-	CreatedAt time.Time `gorm:"autoCreateTime"`
+	Name     string `gorm:"not null;size:255"`
+	Email    string `gorm:"uniqueIndex;not null;size:255"`
+	Password string `gorm:"not null;size:255"` // TODO: have to be hashed
 }
 
 type Group struct {
@@ -48,8 +34,6 @@ type GroupMember struct {
 
 type RootSession struct {
 	gorm.Model
-	ID        string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
-	CreatedAt time.Time `gorm:"autoCreateTime"`
 }
 
 type Chat struct {
