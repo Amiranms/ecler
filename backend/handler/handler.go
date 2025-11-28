@@ -38,7 +38,14 @@ func (h Handler) Init() {
 		})
 	})
 
-	h.r.POST("/create", h.CreateUser)
+	group := h.r.Group("api/v1")
+	{
+		userGroup := group.Group("/users")
+		{
+			userGroup.POST("/create", h.CreateUser)
+		}
+	}
+
 	// h.r.GET("/users", ReadUsers)
 	// h.r.GET("/users/:id", ShowUser)
 	// h.r.PUT("/users/:id", UpdateUser)
