@@ -16,6 +16,7 @@ type Repository interface {
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
 	GetGroupById(context.Context, uint) (domain.Group, error)
 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
+	Chats(context.Context) ([]domain.Chat, error)
 }
 
 type Service struct {
@@ -76,4 +77,12 @@ func (s *Service) CreateChat(ctx context.Context, GroupId uint) (domain.Chat, er
 		return domain.Chat{}, fmt.Errorf("error while creating chat:%w", err)
 	}
 	return newC, nil
+}
+
+func (s *Service) GetChats(ctx context.Context) ([]domain.Chat, error) {
+	chats, err := s.r.Chats(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("error while getting chats: %w", err)
+	}
+	return chats, err
 }

@@ -158,6 +158,51 @@ func (r *Repository) GetGroupById(ctx context.Context, groupId uint) (domain.Gro
 	return g, nil
 }
 
+func (r *Repository) GetGroupBySessionId(ctx context.Context, sessionID uint) (domain.Group, error) {
+	rs, err := r.GetSessionById(ctx, sessionID)
+
+	if err != nil {
+		return domain.Group{}, fmt.Errorf("invalid sessionID: %w", err)
+	}
+
+	var m models.Group
+	res := r.db.Where("SessionID = ?", sessionID).Find(&m)
+	if res.Error != nil {
+		return domain.Group{}, res.Error
+	}
+
+	return domain.Group{
+		ID:          m.ID,
+		Name:        m.Name,
+		Description: m.Description,
+		RootSession: rs,
+	}, nil
+}
+
+func (r *Repository) ChatMessages(ctx context.Context, chatID uint) []domain.Message {
+	var m []models.Message
+
+	res := r.db.Where("ChatID = ?", chatID).Find(&m)
+
+	if res.Error != nil {
+		return []domain.Message{}
+	}
+
+	var messages []domain.Message
+
+	for _, modelMessage := range m {
+		domainMessage := domain.Message{
+			ID:      modelMessage.ID,
+			ChatID:  modelMessage.ChatID,
+			UserID:  *modelMessage.UserID,
+			Content: domain.MessageContent(modelMessage.Content),
+			Mode:    domain.MessageMode(modelMessage.Mode),
+		}
+		messages = append(messages, domainMessage)
+	}
+	return messages
+}
+
 func (r *Repository) CreateChat(ctx context.Context, c domain.Chat) (domain.Chat, error) {
 	o := c.Owner
 	sessionId := o.RootSession.ID
@@ -176,6 +221,33 @@ func (r *Repository) CreateChat(ctx context.Context, c domain.Chat) (domain.Chat
 		Messages: c.Messages,
 	}
 	return newChat, nil
+}
+
+func (r *Repository) Chats(ctx context.Context) ([]domain.Chat, error) {
+	var m []models.Chat
+
+	res := r.db.Find(&m)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+
+	var chats []domain.Chat
+	for _, modelChat := range m {
+		ownerGroup, err := r.GetGroupBySessionId(ctx, modelChat.SessionID)
+
+		if err != nil {
+			log.Printf("not found group for session %v with error: %w", modelChat.SessionID, err)
+		}
+
+		domainChat := domain.Chat{
+			ID:       modelChat.ID,
+			Owner:    ownerGroup,
+			Messages: r.ChatMessages(ctx, modelChat.ID),
+		}
+		chats = append(chats, domainChat)
+	}
+
+	return chats, nil
 }
 
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {

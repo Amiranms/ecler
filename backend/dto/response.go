@@ -1,5 +1,7 @@
 package dto
 
+import "ecler.com/m/domain"
+
 type CreatedUserResponse struct {
 	Status string `json:"status"`
 	Name   string `json:"name"`
@@ -9,4 +11,9 @@ type CreatedUserResponse struct {
 type CreatedChatResponse struct {
 	Status string `json:"status"`
 	ChatId uint   `json:"chat_id"`
+}
+
+type ChatsResponse struct {
+	Status string        `json:"status"`
+	Chats  []domain.Chat `json:"chats"`
 }

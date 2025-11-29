@@ -14,7 +14,10 @@ import (
 type Service interface {
 	CreateUser(context.Context, domain.User) error
 	CreateChat(context.Context, uint) (domain.Chat, error)
+	GetChats(context.Context) ([]domain.Chat, error)
 }
+
+/// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
 
 type Handler struct {
 	port string
@@ -48,6 +51,7 @@ func (h Handler) Init() {
 		chatGrout := group.Group("/chats")
 		{
 			chatGrout.POST("", h.CreateChat)
+			chatGrout.GET("", h.GetChats)
 		}
 	}
 
@@ -103,6 +107,22 @@ func (h Handler) CreateChat(c *gin.Context) {
 	res := dto.CreatedChatResponse{
 		Status: "ok",
 		ChatId: chat.ID,
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) GetChats(c *gin.Context) {
+	chats, err := h.s.GetChats(c.Request.Context())
+
+	if err != nil {
+		c.JSON(http.StatusConflict, err)
+		return
+	}
+
+	res := dto.ChatsResponse{
+		Status: "ok",
+		Chats:  chats,
 	}
 
 	c.JSON(http.StatusOK, res)
