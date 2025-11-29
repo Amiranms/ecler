@@ -5,3 +5,7 @@ type CreateUserRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
+
+type CreateChatRequest struct {
+	GroupId uint `json:"group_id"`
+}

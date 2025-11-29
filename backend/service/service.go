@@ -10,10 +10,12 @@ import (
 // в тестах можно мокать Storage обычной
 // реализцией через записиь в файл и обратно
 type Repository interface {
-	CreateUser(context.Context, domain.User) (domain.User, error) 
+	CreateUser(context.Context, domain.User) (domain.User, error)
 	CreateRootSession(context.Context) (domain.Session, error)
 	CreateGroup(context.Context, domain.Group) (domain.Group, error)
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
+	GetGroupById(context.Context, uint) (domain.Group, error)
+	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
 }
 
 type Service struct {
@@ -58,4 +60,20 @@ func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) err
 	}
 
 	return nil
+}
+
+func (s *Service) CreateChat(ctx context.Context, GroupId uint) (domain.Chat, error) {
+	g, err := s.r.GetGroupById(ctx, GroupId)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("error while getting group by id:%w", err)
+	}
+	c := domain.Chat{
+		Owner:    g,
+		Messages: []domain.Message{},
+	}
+	newC, err := s.r.CreateChat(ctx, c)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("error while creating chat:%w", err)
+	}
+	return newC, nil
 }

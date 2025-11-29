@@ -123,6 +123,61 @@ func (r *Repository) MakeUserRoot(
 	return nil
 }
 
+// 	GetGroupById(context.Context, uint) (domain.Group, error)
+// 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
+// }
+
+func (r *Repository) GetSessionById(ctx context.Context, sessionID uint) (domain.Session, error) {
+	var m models.RootSession
+	res := r.db.First(&m, sessionID)
+	if res.Error != nil {
+		return domain.Session{}, res.Error
+	}
+	return domain.Session{
+		ID: m.ID,
+	}, nil
+}
+
+func (r *Repository) GetGroupById(ctx context.Context, groupId uint) (domain.Group, error) {
+	var m models.Group
+	res := r.db.First(&m, groupId)
+	if res.Error != nil {
+		return domain.Group{}, res.Error
+	}
+
+	s, err := r.GetSessionById(ctx, m.SessionID)
+	if err != nil {
+		return domain.Group{}, fmt.Errorf("root session not found:%w", err)
+	}
+	g := domain.Group{
+		ID:          m.ID,
+		Name:        m.Name,
+		Description: m.Description,
+		RootSession: s,
+	}
+	return g, nil
+}
+
+func (r *Repository) CreateChat(ctx context.Context, c domain.Chat) (domain.Chat, error) {
+	o := c.Owner
+	sessionId := o.RootSession.ID
+
+	m := models.Chat{
+		SessionID: sessionId,
+	}
+	res := r.db.Create(&m)
+	if res.Error != nil {
+		return domain.Chat{}, res.Error
+	}
+
+	newChat := domain.Chat{
+		ID:       m.ID,
+		Owner:    o,
+		Messages: c.Messages,
+	}
+	return newChat, nil
+}
+
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {
 // 	var us []models.TestUser
 // 	res := r.db.Find(&us)

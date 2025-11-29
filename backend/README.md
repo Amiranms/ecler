@@ -71,22 +71,22 @@ Material
 ## Набросок API
 
 0. **Регистрация**
-   - `POST /api/v1/user`
+   - `POST /api/v1/users`
 
 1. **Авторизация** (в HW7 или HW8)
    - `POST /api/v1/auth/login`
 
 2. **Создание чата**
-   - `POST /api/v1/chat`
+   - `POST /api/v1/chats`
 
 3. **Получение списка чатов**
-   - `GET /api/v1/chat/list`
+   - `GET /api/v1/chats/list`
 
 4. **Получение конкретного чата**
-   - `GET /api/v1/chat?id=X`
+   - `GET /api/v1/chats?id=X`
 
 5. **Удаление чата**
-   - `DELETE /api/v1/chat?id=X`
+   - `DELETE /api/v1/chats?id=X`
 
 6. **Создание группы**
    - `POST /api/v1/groups`
@@ -101,10 +101,10 @@ Material
    - `GET /api/v1/groups?id=X`
 
 10. **Получение истории чата (переписки)**
-    - `GET /api/v1/chat?id=X`
+    - `GET /api/v1/chats?id=X`
 
 11. **Добавление сообщения (может быть с материалом, всё в схеме)**
-    - `POST /api/v1/chat?id=X`
+    - `POST /api/v1/chats?id=X`
 
 ---
 стурктура папок к которой я хотел бы по итогу приди: 

@@ -13,6 +13,7 @@ import (
 
 type Service interface {
 	CreateUser(context.Context, domain.User) error
+	CreateChat(context.Context, uint) (domain.Chat, error)
 }
 
 type Handler struct {
@@ -42,7 +43,11 @@ func (h Handler) Init() {
 	{
 		userGroup := group.Group("/users")
 		{
-			userGroup.POST("/create", h.CreateUser)
+			userGroup.POST("", h.CreateUser)
+		}
+		chatGrout := group.Group("/chats")
+		{
+			chatGrout.POST("", h.CreateChat)
 		}
 	}
 
@@ -76,11 +81,30 @@ func (h Handler) CreateUser(c *gin.Context) {
 		return
 	}
 
-	res := &dto.CreateUserResponse{
+	res := &dto.CreatedUserResponse{
 		Status: "ok",
 		Name:   u.Name,
 		Email:  u.Email,
 	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) CreateChat(c *gin.Context) {
+	var body dto.CreateChatRequest
+	c.Bind(&body)
+
+	chat, err := h.s.CreateChat(c.Request.Context(), body.GroupId)
+
+	if err != nil {
+		c.JSON(http.StatusConflict, err)
+		return
+	}
+
+	res := dto.CreatedChatResponse{
+		Status: "ok",
+		ChatId: chat.ID,
+	}
+
 	c.JSON(http.StatusOK, res)
 }
 
