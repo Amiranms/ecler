@@ -14,10 +14,13 @@ import (
 
 type Service interface {
 	CreateUser(context.Context, domain.User) error
+
 	CreateChat(context.Context, uint) (domain.Chat, error)
 	GetChats(context.Context) ([]domain.Chat, error)
 	GetChat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
+
+	GetGroups(context.Context) ([]domain.Group, error)
 }
 
 /// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
@@ -59,6 +62,11 @@ func (h Handler) Init() {
 			chatGroup.GET("/:id", h.GetChat)
 			chatGroup.DELETE("/:id", h.DeleteChat)
 		}
+		groupGroup := group.Group("/groups")
+		{
+			groupGroup.GET("", h.GetGroups)
+		}
+
 	}
 
 	// h.r.GET("/users", ReadUsers)
@@ -176,6 +184,20 @@ func (h Handler) DeleteChat(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, struct{}{})
+}
+
+func (h Handler) GetGroups(c *gin.Context) {
+	groups, err := h.s.GetGroups(c.Request.Context())
+	if err != nil {
+		log.Println("GetGroups: failed to get all groups")
+		c.JSON(http.StatusConflict, fmt.Errorf("getting groups failed:%w", err))
+		return
+	}
+	res := dto.GroupsResponse{
+		Status: "ok",
+		Groups: groups,
+	}
+	c.JSON(http.StatusOK, res)
 }
 
 // func ReadUsers(c *gin.Context) {

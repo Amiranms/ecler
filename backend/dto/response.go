@@ -22,3 +22,8 @@ type ChatResponse struct {
 	Status string      `json:"status"`
 	Chat   domain.Chat `json:"chat"`
 }
+
+type GroupsResponse struct {
+	Status string         `json:"status"`
+	Groups []domain.Group `json:"groups"`
+}

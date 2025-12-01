@@ -19,6 +19,7 @@ type Repository interface {
 	Chats(context.Context) ([]domain.Chat, error)
 	Chat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
+	GetGroups(context.Context) ([]domain.Group, error)
 }
 
 type Service struct {
@@ -105,4 +106,8 @@ func (s *Service) DeleteChat(ctx context.Context, id uint) error {
 	}
 
 	return nil
+}
+
+func (s *Service) GetGroups(ctx context.Context) ([]domain.Group, error) {
+	return s.r.GetGroups(ctx)
 }

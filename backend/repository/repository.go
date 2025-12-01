@@ -288,6 +288,28 @@ func (r *Repository) DeleteChat(ctx context.Context, id uint) error {
 	return nil
 }
 
+func (r *Repository) GetGroups(ctx context.Context) ([]domain.Group, error) {
+	var ms []models.Group
+	res := r.db.Find(&ms)
+
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	var groups []domain.Group
+
+	for _, m := range ms {
+		sess, _ := r.GetSessionById(ctx, m.SessionID)
+		group := domain.Group{
+			ID:          m.ID,
+			Name:        m.Name,
+			Description: m.Description,
+			RootSession: sess,
+		}
+		groups = append(groups, group)
+	}
+	return groups, nil
+}
+
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {
 // 	var us []models.TestUser
 // 	res := r.db.Find(&us)
