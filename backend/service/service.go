@@ -14,17 +14,18 @@ type Repository interface {
 	GetUser(context.Context, string) (domain.User, error)
 
 	CreateRootSession(context.Context) (domain.Session, error)
-	CreateGroup(context.Context, domain.Group) (domain.Group, error)
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
-	GetGroupById(context.Context, uint) (domain.Group, error)
+	GetGroupById(context.Context, uint) (domain.Group, error) // duplication with GetGroup 
 
 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
 	Chats(context.Context) ([]domain.Chat, error)
 	Chat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
 
+	CreateGroup(context.Context, domain.Group) (domain.Group, error)
 	GetGroups(context.Context) ([]domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
+	DeleteGroup(context.Context, uint) error
 }
 
 type Service struct {
@@ -141,4 +142,15 @@ func (s *Service) GetGroup(ctx context.Context, groupId uint) (domain.Group, err
 	}
 
 	return g, nil
+}
+
+func (s *Service) DeleteGroup(ctx context.Context, groupId uint) error {
+
+	err := s.r.DeleteGroup(ctx, groupId)
+
+	if err != nil {
+		return fmt.Errorf("group with id = %v not deletion failed: %w", groupId, err)
+	}
+
+	return nil
 }

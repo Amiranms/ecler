@@ -10,6 +10,7 @@ import (
 	"ecler.com/m/models"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 )
 
@@ -392,6 +393,21 @@ func (r *Repository) convertGroup(ctx context.Context, m *models.Group) domain.G
 		RootSession: sess,
 	}
 	return group
+}
+
+func (r *Repository) DeleteGroup(ctx context.Context, groupId uint) error {
+	var m *models.Group
+	res := r.db.First(&m, groupId)
+	if res.Error != nil {
+		log.Printf("Extract from db group with id = %v: %v", groupId, res.Error)
+		return res.Error
+	}
+	res = r.db.Select(clause.Associations).Delete(&m)
+	if res.Error != nil {
+		log.Printf("Delete from db group with id = %v: %v", groupId, res.Error)
+		return res.Error
+	}
+	return nil
 }
 
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {

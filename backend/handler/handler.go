@@ -23,6 +23,7 @@ type Service interface {
 	GetGroups(context.Context) ([]domain.Group, error)
 	CreateGroup(context.Context, string) (domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
+	DeleteGroup(context.Context, uint) error
 }
 
 /// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
@@ -69,7 +70,7 @@ func (h Handler) Init() {
 			groupGroup.GET("", h.GetGroups)
 			groupGroup.POST("", h.CreateGroup)
 			groupGroup.GET("/:id", h.GetGroup)
-			
+			groupGroup.DELETE("/:id", h.DeleteGroup)
 		}
 
 	}
@@ -226,6 +227,7 @@ func (h Handler) CreateGroup(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+// TODO: rename and use every time we need to extract uint id
 func getGroupIdUint(c *gin.Context) (uint, error) {
 	groupIdStr := c.Param("id")
 
@@ -263,6 +265,30 @@ func (h Handler) GetGroup(c *gin.Context) {
 		Group:  g,
 	}
 	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) DeleteGroup(c *gin.Context) {
+	groupId, err := getGroupIdUint(c)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	err = h.s.DeleteGroup(c.Request.Context(), groupId)
+
+	if err != nil {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "ok",
+	})
 }
 
 // func ReadUsers(c *gin.Context) {
