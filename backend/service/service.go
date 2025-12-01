@@ -11,14 +11,18 @@ import (
 // реализцией через записиь в файл и обратно
 type Repository interface {
 	CreateUser(context.Context, domain.User) (domain.User, error)
+	GetUser(context.Context, string) (domain.User, error)
+
 	CreateRootSession(context.Context) (domain.Session, error)
 	CreateGroup(context.Context, domain.Group) (domain.Group, error)
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
 	GetGroupById(context.Context, uint) (domain.Group, error)
+
 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
 	Chats(context.Context) ([]domain.Chat, error)
 	Chat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
+
 	GetGroups(context.Context) ([]domain.Group, error)
 }
 
@@ -40,13 +44,14 @@ func (s *Service) CreateUser(ctx context.Context, user domain.User) error {
 		return err
 	}
 	// TODO: здесь теоретически возможна ситуация, что пользак остался без рутовой сессии
-	return s.CreateUserRootGroup(ctx, createdUser)
+	_, err = s.CreateUserRootGroup(ctx, createdUser)
+	return err
 }
 
-func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) error {
+func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) (domain.Group, error) {
 	sess, err := s.r.CreateRootSession(ctx)
 	if err != nil {
-		return fmt.Errorf("session creation failed:%w", err)
+		return domain.Group{}, fmt.Errorf("session creation failed:%w", err)
 	}
 	gname := user.Name + "-root-group"
 	g := domain.Group{
@@ -55,15 +60,15 @@ func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) err
 	}
 	createdGroup, err := s.r.CreateGroup(ctx, g)
 	if err != nil {
-		return fmt.Errorf("root group creation failed:%w", err)
+		return domain.Group{}, fmt.Errorf("root group creation failed:%w", err)
 	}
 
 	err = s.r.MakeUserRoot(ctx, createdGroup, user)
 	if err != nil {
-		return fmt.Errorf("add user root group failed:%w", err)
+		return domain.Group{}, fmt.Errorf("add user root group failed:%w", err)
 	}
 
-	return nil
+	return createdGroup, nil
 }
 
 func (s *Service) CreateChat(ctx context.Context, GroupId uint) (domain.Chat, error) {
@@ -110,4 +115,17 @@ func (s *Service) DeleteChat(ctx context.Context, id uint) error {
 
 func (s *Service) GetGroups(ctx context.Context) ([]domain.Group, error) {
 	return s.r.GetGroups(ctx)
+}
+
+func (s *Service) CreateGroup(ctx context.Context, ownerEmail string) (domain.Group, error) {
+	user, err := s.r.GetUser(ctx, ownerEmail)
+	if err != nil {
+		return domain.Group{}, fmt.Errorf("owner user with email = %v not found: %w", ownerEmail, err)
+	}
+
+	g, err := s.CreateUserRootGroup(ctx, user)
+	if err != nil {
+		return domain.Group{}, fmt.Errorf("group creation failed with error: %w", err)
+	}
+	return g, nil
 }

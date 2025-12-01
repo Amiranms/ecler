@@ -78,6 +78,73 @@ func (r *Repository) CreateUser(ctx context.Context, user domain.User) (domain.U
 	}, nil
 }
 
+func (r *Repository) GetUser(ctx context.Context, email string) (domain.User, error) {
+	var m models.User
+	res := r.db.Where("Email = ?", email).First(&m)
+	if res.Error != nil {
+		log.Printf("User with email = %v not found: %v", email, res.Error)
+		return domain.User{}, res.Error
+	}
+
+	groups, err := r.getUserGroups(ctx, m.ID)
+	if err != nil {
+		log.Printf("Groups not found for user with email = %v:  %v", email, err)
+		return domain.User{}, err
+	}
+	rootGroup, err := r.getUserRootGroup(ctx, m.ID)
+	if err != nil {
+		log.Printf("Root group not found for user with email = %v:  %v", email, err)
+		return domain.User{}, err
+	}
+
+	user := domain.User{
+		ID:        m.ID,
+		Name:      m.Name,
+		Password:  m.Password,
+		Email:     m.Email,
+		RootGroup: rootGroup,
+		Groups:    groups,
+	}
+	return user, nil
+}
+
+func (r *Repository) getUserGroups(ctx context.Context, userId uint) ([]domain.Group, error) {
+	var userGroupMembers []models.GroupMember
+	res := r.db.Where(&models.GroupMember{UserID: userId}).Find(&userGroupMembers)
+	if res.Error != nil {
+		log.Printf("Error while trying to get groups for user with id = %v : %v", userId, res.Error)
+		return nil, res.Error
+	}
+
+	var gs []domain.Group
+	for _, ugm := range userGroupMembers {
+		g, err := r.GetGroupById(ctx, ugm.GroupID)
+		if err != nil {
+			continue
+		}
+		gs = append(gs, g)
+	}
+	return gs, nil
+}
+
+func (r *Repository) getUserRootGroup(ctx context.Context, userId uint) (domain.Group, error) {
+	var rootGroupModel models.GroupMember
+	res := r.db.Where(&models.GroupMember{UserID: userId, IsOwner: true}).First(&rootGroupModel)
+	if res.Error != nil {
+		log.Printf("Root group not found for user with id = %v : %v", userId, res.Error)
+		return domain.Group{}, res.Error
+	}
+
+	g, err := r.GetGroupById(ctx, rootGroupModel.GroupID)
+
+	if err != nil {
+		log.Printf("Root group with id = %v for user with id = %v not found: %v", rootGroupModel.ID, userId, res.Error)
+		return domain.Group{}, err
+	}
+
+	return g, nil
+}
+
 func (r *Repository) CreateRootSession(ctx context.Context) (domain.Session, error) {
 	m := models.RootSession{}
 	res := r.db.WithContext(ctx).Create(&m)

@@ -27,3 +27,8 @@ type GroupsResponse struct {
 	Status string         `json:"status"`
 	Groups []domain.Group `json:"groups"`
 }
+
+type CreatedGroupResponse struct {
+	Status string       `json:"status"`
+	Group  domain.Group `json:"group"`
+}

@@ -21,6 +21,7 @@ type Service interface {
 	DeleteChat(context.Context, uint) error
 
 	GetGroups(context.Context) ([]domain.Group, error)
+	CreateGroup(context.Context, string) (domain.Group, error)
 }
 
 /// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
@@ -65,6 +66,7 @@ func (h Handler) Init() {
 		groupGroup := group.Group("/groups")
 		{
 			groupGroup.GET("", h.GetGroups)
+			groupGroup.POST("", h.CreateGroup)
 		}
 
 	}
@@ -197,6 +199,27 @@ func (h Handler) GetGroups(c *gin.Context) {
 		Status: "ok",
 		Groups: groups,
 	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) CreateGroup(c *gin.Context) {
+	var owner dto.CreateGroupRequest
+	c.Bind(&owner)
+
+	g, err := h.s.CreateGroup(c.Request.Context(), owner.Email)
+
+	if err != nil {
+		log.Println("GetGroups: create group failed")
+		errStr := fmt.Errorf("create group failed:%w", err).Error()
+		c.JSON(http.StatusConflict, gin.H{"error": errStr})
+		return
+	}
+
+	res := dto.CreatedGroupResponse{
+		Status: "ok",
+		Group:  g,
+	}
+
 	c.JSON(http.StatusOK, res)
 }
 

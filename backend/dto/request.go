@@ -9,3 +9,7 @@ type CreateUserRequest struct {
 type CreateChatRequest struct {
 	GroupId uint `json:"group_id"`
 }
+
+type CreateGroupRequest struct {
+	Email string `json:"email"`
+}
