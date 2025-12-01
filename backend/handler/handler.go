@@ -20,10 +20,15 @@ type Service interface {
 	GetChat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
 
+	GetChatHistory(context.Context, uint) ([]domain.Message, error) 
+
 	GetGroups(context.Context) ([]domain.Group, error)
 	CreateGroup(context.Context, string) (domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
+
+	GetGroupMembers(context.Context, uint, uint) ([]domain.User, error)
+
 }
 
 /// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
@@ -58,19 +63,37 @@ func (h Handler) Init() {
 			userGroup.POST("", h.CreateUser)
 		}
 
+		// TODO: id -> chat_id
 		chatGroup := group.Group("/chats")
 		{
 			chatGroup.POST("", h.CreateChat)
 			chatGroup.GET("", h.GetChats)
 			chatGroup.GET("/:id", h.GetChat)
 			chatGroup.DELETE("/:id", h.DeleteChat)
+
+			chatById := chatGroup.Group("/:id")
+
+			messagesGroup := chatById.Group("/messages")
+			{
+				messagesGroup.GET("", h.)
+			}
+
 		}
+		// TODO: id -> group_id
 		groupGroup := group.Group("/groups")
 		{
 			groupGroup.GET("", h.GetGroups)
 			groupGroup.POST("", h.CreateGroup)
 			groupGroup.GET("/:id", h.GetGroup)
 			groupGroup.DELETE("/:id", h.DeleteGroup)
+
+			groupById := groupGroup.Group("/:id")
+
+			membersGroup := groupById.Group("/members")
+			{
+				membersGroup.GET()
+			}
+
 		}
 
 	}
@@ -289,6 +312,16 @@ func (h Handler) DeleteGroup(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status": "ok",
 	})
+}
+
+func (h Handler) getGroupMembers(c *gin.Context) {
+
+
+}
+
+func (h Handler) getChatHistory(c *gin.Context) {
+	h.s.GetChatHistory(c.Request.Context())
+
 }
 
 // func ReadUsers(c *gin.Context) {
