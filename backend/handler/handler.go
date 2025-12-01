@@ -52,11 +52,12 @@ func (h Handler) Init() {
 			userGroup.POST("", h.CreateUser)
 		}
 
-		chatGrout := group.Group("/chats")
+		chatGroup := group.Group("/chats")
 		{
-			chatGrout.POST("", h.CreateChat)
-			chatGrout.GET("", h.GetChats)
-			chatGrout.GET("/:id", h.GetChat)
+			chatGroup.POST("", h.CreateChat)
+			chatGroup.GET("", h.GetChats)
+			chatGroup.GET("/:id", h.GetChat)
+			chatGroup.DELETE("/:id", h.DeleteChat)
 		}
 	}
 
@@ -156,6 +157,25 @@ func (h Handler) GetChat(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) DeleteChat(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "invalid query param. Chat `id` expected",
+		})
+		return
+	}
+
+	err = h.s.DeleteChat(c.Request.Context(), uint(id))
+	if err != nil {
+		c.JSON(http.StatusConflict, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, struct{}{})
 }
 
 // func ReadUsers(c *gin.Context) {

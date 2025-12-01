@@ -18,6 +18,7 @@ type Repository interface {
 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
 	Chats(context.Context) ([]domain.Chat, error)
 	Chat(context.Context, uint) (domain.Chat, error)
+	DeleteChat(context.Context, uint) error
 }
 
 type Service struct {
@@ -94,4 +95,14 @@ func (s *Service) GetChat(ctx context.Context, id uint) (domain.Chat, error) {
 		return domain.Chat{}, fmt.Errorf("error while geting chat with id = %d: %w", id, err)
 	}
 	return chat, nil
+}
+
+func (s *Service) DeleteChat(ctx context.Context, id uint) error {
+	err := s.r.DeleteChat(ctx, id)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

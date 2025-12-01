@@ -273,6 +273,21 @@ func (r *Repository) Chat(ctx context.Context, id uint) (domain.Chat, error) {
 	return chat, nil
 }
 
+func (r *Repository) DeleteChat(ctx context.Context, id uint) error {
+	var m models.Chat
+	res := r.db.First(&m, id)
+
+	if res.Error != nil {
+		return nil
+	}
+	res = r.db.Delete(&m)
+	if res != nil {
+		log.Printf("cant delete chat with id =%v. Error: %v", id, res.Error)
+		return res.Error
+	}
+	return nil
+}
+
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {
 // 	var us []models.TestUser
 // 	res := r.db.Find(&us)
