@@ -22,6 +22,7 @@ type Service interface {
 
 	GetGroups(context.Context) ([]domain.Group, error)
 	CreateGroup(context.Context, string) (domain.Group, error)
+	GetGroup(context.Context, uint) (domain.Group, error)
 }
 
 /// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
@@ -67,6 +68,8 @@ func (h Handler) Init() {
 		{
 			groupGroup.GET("", h.GetGroups)
 			groupGroup.POST("", h.CreateGroup)
+			groupGroup.GET("/:id", h.GetGroup)
+			
 		}
 
 	}
@@ -220,6 +223,45 @@ func (h Handler) CreateGroup(c *gin.Context) {
 		Group:  g,
 	}
 
+	c.JSON(http.StatusOK, res)
+}
+
+func getGroupIdUint(c *gin.Context) (uint, error) {
+	groupIdStr := c.Param("id")
+
+	groupId, err := strconv.Atoi(groupIdStr)
+
+	fmt.Println(groupId)
+
+	if err != nil && groupId <= 0 {
+		return 0, fmt.Errorf("invalid param uint group ID expected")
+	}
+	return uint(groupId), nil
+}
+
+func (h Handler) GetGroup(c *gin.Context) {
+	groupId, err := getGroupIdUint(c)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	g, err := h.s.GetGroup(c.Request.Context(), groupId)
+
+	if err != nil {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	res := dto.GroupResponse{
+		Status: "ok",
+		Group:  g,
+	}
 	c.JSON(http.StatusOK, res)
 }
 

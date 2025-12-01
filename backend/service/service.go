@@ -24,6 +24,7 @@ type Repository interface {
 	DeleteChat(context.Context, uint) error
 
 	GetGroups(context.Context) ([]domain.Group, error)
+	GetGroup(context.Context, uint) (domain.Group, error)
 }
 
 type Service struct {
@@ -117,6 +118,8 @@ func (s *Service) GetGroups(ctx context.Context) ([]domain.Group, error) {
 	return s.r.GetGroups(ctx)
 }
 
+// TODO: cейчас любая группа для юзера ставит его овнером. Тем временем root группу мы по этому полю определяем.
+// нужно разделить и создать новое поле isRoot
 func (s *Service) CreateGroup(ctx context.Context, ownerEmail string) (domain.Group, error) {
 	user, err := s.r.GetUser(ctx, ownerEmail)
 	if err != nil {
@@ -127,5 +130,15 @@ func (s *Service) CreateGroup(ctx context.Context, ownerEmail string) (domain.Gr
 	if err != nil {
 		return domain.Group{}, fmt.Errorf("group creation failed with error: %w", err)
 	}
+	return g, nil
+}
+
+func (s *Service) GetGroup(ctx context.Context, groupId uint) (domain.Group, error) {
+	g, err := s.r.GetGroup(ctx, groupId)
+
+	if err != nil {
+		return domain.Group{}, fmt.Errorf("group with id = %v not found: %w", groupId, err)
+	}
+
 	return g, nil
 }

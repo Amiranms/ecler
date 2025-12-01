@@ -365,16 +365,33 @@ func (r *Repository) GetGroups(ctx context.Context) ([]domain.Group, error) {
 	var groups []domain.Group
 
 	for _, m := range ms {
-		sess, _ := r.GetSessionById(ctx, m.SessionID)
-		group := domain.Group{
-			ID:          m.ID,
-			Name:        m.Name,
-			Description: m.Description,
-			RootSession: sess,
-		}
+		group := r.convertGroup(ctx, &m)
 		groups = append(groups, group)
 	}
 	return groups, nil
+}
+
+func (r *Repository) GetGroup(ctx context.Context, groupId uint) (domain.Group, error) {
+	var m models.Group
+	res := r.db.First(&m, groupId)
+
+	if res.Error != nil {
+		log.Printf("group with id =%v not found. Error: %v", groupId, res.Error)
+		return domain.Group{}, res.Error
+	}
+
+	return r.convertGroup(ctx, &m), nil
+}
+
+func (r *Repository) convertGroup(ctx context.Context, m *models.Group) domain.Group {
+	sess, _ := r.GetSessionById(ctx, m.SessionID)
+	group := domain.Group{
+		ID:          m.ID,
+		Name:        m.Name,
+		Description: m.Description,
+		RootSession: sess,
+	}
+	return group
 }
 
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {
