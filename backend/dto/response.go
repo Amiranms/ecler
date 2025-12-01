@@ -17,3 +17,8 @@ type ChatsResponse struct {
 	Status string        `json:"status"`
 	Chats  []domain.Chat `json:"chats"`
 }
+
+type ChatResponse struct {
+	Status string      `json:"status"`
+	Chat   domain.Chat `json:"chat"`
+}

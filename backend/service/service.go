@@ -17,6 +17,7 @@ type Repository interface {
 	GetGroupById(context.Context, uint) (domain.Group, error)
 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
 	Chats(context.Context) ([]domain.Chat, error)
+	Chat(context.Context, uint) (domain.Chat, error)
 }
 
 type Service struct {
@@ -85,4 +86,12 @@ func (s *Service) GetChats(ctx context.Context) ([]domain.Chat, error) {
 		return nil, fmt.Errorf("error while getting chats: %w", err)
 	}
 	return chats, err
+}
+
+func (s *Service) GetChat(ctx context.Context, id uint) (domain.Chat, error) {
+	chat, err := s.r.Chat(ctx, id)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("error while geting chat with id = %d: %w", id, err)
+	}
+	return chat, nil
 }

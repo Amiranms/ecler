@@ -236,7 +236,7 @@ func (r *Repository) Chats(ctx context.Context) ([]domain.Chat, error) {
 		ownerGroup, err := r.GetGroupBySessionId(ctx, modelChat.SessionID)
 
 		if err != nil {
-			log.Printf("not found group for session %v with error: %w", modelChat.SessionID, err)
+			log.Printf("not found group for session %v with error: %v", modelChat.SessionID, err)
 		}
 
 		domainChat := domain.Chat{
@@ -248,6 +248,29 @@ func (r *Repository) Chats(ctx context.Context) ([]domain.Chat, error) {
 	}
 
 	return chats, nil
+}
+
+func (r *Repository) Chat(ctx context.Context, id uint) (domain.Chat, error) {
+	var m models.Chat
+	res := r.db.First(&m, id)
+	if res.Error != nil {
+		log.Printf("not found chat with id=%v: %v", id, res.Error)
+		return domain.Chat{}, res.Error
+	}
+
+	ownerGroup, err := r.GetGroupBySessionId(ctx, m.SessionID)
+
+	if err != nil {
+		log.Printf("not found group for session %v with error: %v", m.SessionID, err)
+	}
+
+	msgs := r.ChatMessages(ctx, m.ID)
+	chat := domain.Chat{
+		ID:       m.ID,
+		Owner:    ownerGroup,
+		Messages: msgs,
+	}
+	return chat, nil
 }
 
 // func (r *Repository) ReadUsers() ([]models.TestUser, error) {

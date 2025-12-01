@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 
 	"ecler.com/m/domain"
 	"ecler.com/m/dto"
@@ -15,6 +16,8 @@ type Service interface {
 	CreateUser(context.Context, domain.User) error
 	CreateChat(context.Context, uint) (domain.Chat, error)
 	GetChats(context.Context) ([]domain.Chat, error)
+	GetChat(context.Context, uint) (domain.Chat, error)
+	DeleteChat(context.Context, uint) error
 }
 
 /// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
@@ -48,10 +51,12 @@ func (h Handler) Init() {
 		{
 			userGroup.POST("", h.CreateUser)
 		}
+
 		chatGrout := group.Group("/chats")
 		{
 			chatGrout.POST("", h.CreateChat)
 			chatGrout.GET("", h.GetChats)
+			chatGrout.GET("/:id", h.GetChat)
 		}
 	}
 
@@ -123,6 +128,31 @@ func (h Handler) GetChats(c *gin.Context) {
 	res := dto.ChatsResponse{
 		Status: "ok",
 		Chats:  chats,
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) GetChat(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "invalid query param. Chat `id` expected",
+		})
+		return
+	}
+
+	chat, err := h.s.GetChat(c.Request.Context(), uint(id))
+
+	if err != nil {
+		c.JSON(http.StatusNotFound, err)
+		return
+	}
+
+	res := dto.ChatResponse{
+		Status: "ok",
+		Chat:   chat,
 	}
 
 	c.JSON(http.StatusOK, res)
