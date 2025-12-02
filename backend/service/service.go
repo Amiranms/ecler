@@ -15,17 +15,22 @@ type Repository interface {
 
 	CreateRootSession(context.Context) (domain.Session, error)
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
-	GetGroupById(context.Context, uint) (domain.Group, error) // duplication with GetGroup 
+	GetGroupById(context.Context, uint) (domain.Group, error) // duplication with GetGroup
 
 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
 	Chats(context.Context) ([]domain.Chat, error)
 	Chat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
 
+	GetChatHistory(context.Context, uint) ([]domain.Message, error)
+	SendMsg(context.Context, domain.Message) error
+
 	CreateGroup(context.Context, domain.Group) (domain.Group, error)
 	GetGroups(context.Context) ([]domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
+
+	GetGroupMembers(context.Context, uint) ([]domain.User, error)
 }
 
 type Service struct {
@@ -150,6 +155,36 @@ func (s *Service) DeleteGroup(ctx context.Context, groupId uint) error {
 
 	if err != nil {
 		return fmt.Errorf("group with id = %v not deletion failed: %w", groupId, err)
+	}
+
+	return nil
+}
+
+func (s *Service) GetChatHistory(ctx context.Context, chatId uint) ([]domain.Message, error) {
+	msgs, err := s.r.GetChatHistory(ctx, chatId)
+
+	if err != nil {
+		return nil, fmt.Errorf("error while getting history of chat with id = %v : %w", chatId, err)
+	}
+
+	return msgs, nil
+}
+
+func (s *Service) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.User, error) {
+	members, err := s.r.GetGroupMembers(ctx, groupId)
+
+	if err != nil {
+		return nil, fmt.Errorf("error while getting members of group with id = %v : %w", groupId, err)
+	}
+
+	return members, nil
+}
+
+func (s *Service) SendMsg(ctx context.Context, msg domain.Message) error {
+	err := s.r.SendMsg(ctx, msg)
+
+	if err != nil {
+		return fmt.Errorf("error while sending msg of user with id = %v  to chat with id = %v : %w", msg.UserID, msg.ChatID, err)
 	}
 
 	return nil

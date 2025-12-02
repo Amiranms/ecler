@@ -410,47 +410,87 @@ func (r *Repository) DeleteGroup(ctx context.Context, groupId uint) error {
 	return nil
 }
 
-// func (r *Repository) ReadUsers() ([]models.TestUser, error) {
-// 	var us []models.TestUser
-// 	res := r.db.Find(&us)
-// 	if res.Error != nil {
-// 		log.Println("Users not found in DB")
-// 		return nil, res.Error
-// 	}
-// 	return us, nil
-// }
+func (r *Repository) convertUsers(ctx context.Context, m *models.User) domain.User {
+	// TODO: silent error skip
+	groups, _ := r.getUserGroups(ctx, m.ID)
+	rootGroup, _ := r.getUserRootGroup(ctx, m.ID)
 
-// func (r *Repository) ShowUser(id string) (models.TestUser, error) {
-// 	var u models.TestUser
-// 	res := r.db.First(&u, id)
-// 	if res.Error != nil {
-// 		log.Println("ShowUser failed")
-// 		return models.TestUser{}, res.Error
-// 	}
-// 	return u, nil
-// }
+	return domain.User{
+		ID:        m.ID,
+		Name:      m.Name,
+		Password:  m.Password,
+		Email:     m.Email,
+		RootGroup: rootGroup,
+		Groups:    groups,
+	}
+}
 
-// func (r *Repository) UpdateUser(id string, name string) (models.TestUser, error) {
-// 	var u models.TestUser
+func (r *Repository) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.User, error) {
+	var um []models.User
 
-// 	res := r.db.Model(&models.TestUser{}).Where("id = ?", id).Updates(models.TestUser{Name: name})
-// 	if res.Error != nil {
-// 		log.Println("Error while updating in db")
-// 		return models.TestUser{}, res.Error
-// 	}
+	err := r.db.Model(&models.User{}).
+		Joins("INNER JOIN group_members ON users.id = group_members.user_id").
+		Where("group_members.group_id = ?", groupId).
+		Scan(&um).Error
 
-// 	if res.RowsAffected == 0 {
-// 		log.Println("User not found in db")
-// 		return models.TestUser{}, fmt.Errorf("user not found")
-// 	}
+	if err != nil {
+		log.Printf("Get group_members from group with id = %v: %v", groupId, err)
+		return nil, err
+	}
 
-// 	r.db.First(&u, id)
+	var ud []domain.User
+	for _, m := range um {
+		ud = append(ud, r.convertUsers(ctx, &m))
+	}
 
-// 	return u, nil
-// }
+	return ud, nil
+}
 
-// func (r *Repository) DeleteUser(id string) error {
-// 	ctx := context.Background()
-// 	_, err := gorm.G[models.TestUser](r.db).Where("id = ?", id).Delete(ctx)
-// 	return err
-// }
+func (r *Repository) convertMessage(ctx context.Context, m *models.Message) domain.Message {
+	msg := domain.Message{
+		ID:      m.ID,
+		ChatID:  m.ChatID,
+		UserID:  *m.UserID,
+		Content: domain.MessageContent(m.Content),
+		Mode:    domain.MessageMode(m.Mode),
+	}
+	return msg
+}
+
+func (r *Repository) GetChatHistory(ctx context.Context, chatId uint) ([]domain.Message, error) {
+	var ms []models.Message
+
+	err := r.db.Where(&models.Message{ChatID: chatId}).Find(&ms).Error
+	// err := r.db.Find(&m).Error
+
+	if err != nil {
+		log.Printf("Get messages from chat with id = %v: %v", chatId, err)
+		return nil, err
+	}
+
+	var msgs []domain.Message
+
+	for _, m := range ms {
+		msgs = append(msgs, r.convertMessage(ctx, &m))
+	}
+
+	return msgs, nil
+}
+
+func (r *Repository) SendMsg(ctx context.Context, msg domain.Message) error {
+	msgModel := models.Message{
+		ChatID:  msg.ChatID,
+		UserID:  &msg.UserID,
+		Content: string(msg.Content),
+		Mode:    models.MessageMode(msg.Mode),
+	}
+
+	err := r.db.Create(&msgModel).Error
+
+	if err != nil {
+		log.Printf("Send messages from user with id = %v to chat with id = %v: %v", msg.UserID, msg.ChatID, err)
+		return err
+	}
+
+	return nil
+}

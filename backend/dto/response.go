@@ -37,3 +37,14 @@ type GroupResponse struct {
 	Status string       `json:"status"`
 	Group  domain.Group `json:"group"`
 }
+
+type GroupMembersResponse struct {
+	Status  string        `json:"status"`
+	Members []domain.User `json:"members"`
+}
+
+type ChatHistoryResponse struct {
+	Status   string           `json:"status"`
+	ChatId   uint             `json:"chat_id"`
+	Messages []domain.Message `json:"messages"`
+}

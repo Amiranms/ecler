@@ -13,3 +13,8 @@ type CreateChatRequest struct {
 type CreateGroupRequest struct {
 	Email string `json:"email"`
 }
+
+type SendMsgRequest struct {
+	UserId  uint   `json:"user_id"`
+	Content string `json:"content"`
+}
