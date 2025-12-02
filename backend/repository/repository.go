@@ -191,9 +191,6 @@ func (r *Repository) MakeUserRoot(
 	return nil
 }
 
-// 	GetGroupById(context.Context, uint) (domain.Group, error)
-// 	CreateChat(context.Context, domain.Chat) (domain.Chat, error)
-// }
 
 func (r *Repository) GetSessionById(ctx context.Context, sessionID uint) (domain.Session, error) {
 	var m models.RootSession
