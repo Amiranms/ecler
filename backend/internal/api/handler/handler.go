@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"ecler.com/m/domain"
-	"ecler.com/m/dto"
+	"ecler.com/m/internal/api/dto"
+	"ecler.com/m/internal/domain"
 	"github.com/gin-gonic/gin"
 )
 

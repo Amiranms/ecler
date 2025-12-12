@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"ecler.com/m/initializers"
-	"ecler.com/m/models"
-	"ecler.com/m/repository"
+	"ecler.com/m/internal/initializers"
+	"ecler.com/m/internal/models"
+	"ecler.com/m/internal/repository"
 )
 
 func init() {

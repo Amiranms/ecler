@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log"
 
-	"ecler.com/m/domain"
-	"ecler.com/m/initializers"
-	"ecler.com/m/models"
+	"ecler.com/m/internal/domain"
+	"ecler.com/m/internal/initializers"
+	"ecler.com/m/internal/models"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -191,7 +191,6 @@ func (r *Repository) MakeUserRoot(
 	return nil
 }
 
-
 func (r *Repository) GetSessionById(ctx context.Context, sessionID uint) (domain.Session, error) {
 	var m models.RootSession
 	res := r.db.First(&m, sessionID)
@@ -288,26 +287,116 @@ func (r *Repository) CreateChat(ctx context.Context, c domain.Chat) (domain.Chat
 	return newChat, nil
 }
 
+func (r *Repository) getAllGroupForChats(chats []models.Chat) ([]models.Group, error) {
+	sessionIDs := make([]uint, 0, len(chats))
+	for _, chat := range chats {
+		sessionIDs = append(sessionIDs, chat.SessionID)
+	}
+
+	var groups []models.Group
+	err := r.db.Where("Session_ID IN ?", sessionIDs).
+		Preload("Session").
+		Find(&groups).
+		Error
+	if err != nil {
+		return nil, err
+	}
+	return groups, nil
+}
+
+func (r *Repository) getAllMessagesForChats(chats []models.Chat) ([]models.Message, error) {
+	chatIDs := make([]uint, 0, len(chats))
+	for _, chat := range chats {
+		chatIDs = append(chatIDs, chat.ID)
+	}
+
+	var messages []models.Message
+
+	err := r.db.Where("Chat_ID IN ?", chatIDs).Find(&messages).Error
+	if err != nil {
+		return []models.Message{}, err
+	}
+
+	return messages, nil
+}
+
+func (r *Repository) getGroupBySessionIdMap(chats []models.Chat) (map[uint]domain.Group, error) {
+	groups, err := r.getAllGroupForChats(chats)
+	if err != nil {
+		return nil, err
+	}
+	groupBySessionID := make(map[uint]domain.Group)
+	for _, group := range groups {
+		ownerGroup := domain.Group{
+			ID:          group.ID,
+			Name:        group.Name,
+			Description: group.Description,
+			RootSession: domain.Session{ID: group.Session.ID},
+		}
+
+		groupBySessionID[group.SessionID] = ownerGroup
+	}
+
+	return groupBySessionID, nil
+}
+
+func (r *Repository) getMessagesByChatIdMap(chats []models.Chat) (map[uint][]domain.Message, error) {
+	messages, err := r.getAllMessagesForChats(chats)
+	if err != nil {
+		return nil, err
+	}
+
+	messagesByChatID := make(map[uint][]domain.Message)
+	for _, msg := range messages {
+		domainMsg := domain.Message{
+			ID:      msg.ID,
+			ChatID:  msg.ChatID,
+			UserID:  *msg.UserID,
+			Content: domain.MessageContent(msg.Content),
+			Mode:    domain.MessageMode(msg.Mode),
+		}
+		messagesByChatID[msg.ChatID] = append(messagesByChatID[msg.ChatID], domainMsg)
+	}
+
+	return messagesByChatID, nil
+}
+
 func (r *Repository) Chats(ctx context.Context) ([]domain.Chat, error) {
 	var m []models.Chat
 
-	res := r.db.Find(&m)
+	res := r.db.Preload("Session").Find(&m)
 	if res.Error != nil {
 		return nil, res.Error
 	}
 
+	if len(m) == 0 {
+		return []domain.Chat{}, nil
+	}
+
+	groupBySessionID, err := r.getGroupBySessionIdMap(m)
+	if err != nil {
+		log.Print("error while getting chats owner groups")
+		return []domain.Chat{}, err
+	}
+
+	messagesByChatID, err := r.getMessagesByChatIdMap(m)
+	if err != nil {
+		log.Print("error while getting chats history")
+		return []domain.Chat{}, err
+	}
+
 	var chats []domain.Chat
 	for _, modelChat := range m {
-		ownerGroup, err := r.GetGroupBySessionId(ctx, modelChat.SessionID)
-
-		if err != nil {
-			log.Printf("not found group for session %v with error: %v", modelChat.SessionID, err)
+		ownerGroup, exists := groupBySessionID[modelChat.SessionID]
+		if !exists {
+			log.Printf("not found group for session %v", modelChat.SessionID)
+			continue
 		}
 
 		domainChat := domain.Chat{
 			ID:       modelChat.ID,
 			Owner:    ownerGroup,
-			Messages: r.ChatMessages(ctx, modelChat.ID),
+			Messages: messagesByChatID[modelChat.ID],
 		}
 		chats = append(chats, domainChat)
 	}

@@ -1,6 +1,6 @@
 package dto
 
-import "ecler.com/m/domain"
+import "ecler.com/m/internal/domain"
 
 type CreatedUserResponse struct {
 	Status string `json:"status"`

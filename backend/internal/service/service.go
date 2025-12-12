@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"ecler.com/m/domain"
+	"ecler.com/m/internal/domain"
 )
 
 // в тестах можно мокать Storage обычной
