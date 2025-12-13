@@ -68,6 +68,10 @@ func (m *mockService) GetGroupMembers(ctx context.Context, groupId uint) ([]doma
 	return []domain.User{}, nil
 }
 
+func (m *mockService) Login(ctx context.Context, email, password string) (string, error) {
+	return "mock-token", nil
+}
+
 func TestCreateUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	mockSvc := &mockService{}

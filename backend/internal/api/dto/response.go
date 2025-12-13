@@ -48,3 +48,8 @@ type ChatHistoryResponse struct {
 	ChatId   uint             `json:"chat_id"`
 	Messages []domain.Message `json:"messages"`
 }
+
+type LoginResponse struct {
+	Status string `json:"status"`
+	Token  string `json:"token"`
+}

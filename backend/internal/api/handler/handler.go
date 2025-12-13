@@ -15,6 +15,7 @@ import (
 type Service interface {
 	CreateUser(context.Context, domain.User) error
 	GetUser(context.Context, string) (domain.User, error)
+	Login(context.Context, string, string) (string, error)
 
 	CreateChat(context.Context, uint) (domain.Chat, error)
 	GetChats(context.Context) ([]domain.Chat, error)
@@ -54,34 +55,42 @@ func (h Handler) Init() {
 	})
 	group := h.r.Group("api/v1")
 	{
-		userGroup := group.Group("/users")
+		authGroup := group.Group("/auth")
 		{
-			userGroup.POST("", h.createUser)
-			userGroup.GET("", h.getUser)
+			authGroup.POST("/login", h.login)
+			authGroup.POST("/register", h.createUser)
 		}
-		chatGroup := group.Group("/chats")
+		protected := group.Group("")
+		protected.Use(h.authMiddleware())
 		{
-			chatGroup.POST("", h.createChat)
-			chatGroup.GET("", h.getChats)
-			chatGroup.GET("/:id", h.getChat)
-			chatGroup.DELETE("/:id", h.deleteChat)
-			chatById := chatGroup.Group("/:id")
-			messagesGroup := chatById.Group("/messages")
+			userGroup := protected.Group("/users")
 			{
-				messagesGroup.GET("", h.getChatHistory)
-				messagesGroup.POST("", h.sendMsg)
+				userGroup.GET("", h.getUser)
 			}
-		}
-		groupGroup := group.Group("/groups")
-		{
-			groupGroup.GET("", h.getGroups)
-			groupGroup.POST("", h.createGroup)
-			groupGroup.GET("/:id", h.getGroup)
-			groupGroup.DELETE("/:id", h.deleteGroup)
-			groupById := groupGroup.Group("/:id")
-			membersGroup := groupById.Group("/members")
+			chatGroup := protected.Group("/chats")
 			{
-				membersGroup.GET("", h.getGroupMembers)
+				chatGroup.POST("", h.createChat)
+				chatGroup.GET("", h.getChats)
+				chatGroup.GET("/:id", h.getChat)
+				chatGroup.DELETE("/:id", h.deleteChat)
+				chatById := chatGroup.Group("/:id")
+				messagesGroup := chatById.Group("/messages")
+				{
+					messagesGroup.GET("", h.getChatHistory)
+					messagesGroup.POST("", h.sendMsg)
+				}
+			}
+			groupGroup := protected.Group("/groups")
+			{
+				groupGroup.GET("", h.getGroups)
+				groupGroup.POST("", h.createGroup)
+				groupGroup.GET("/:id", h.getGroup)
+				groupGroup.DELETE("/:id", h.deleteGroup)
+				groupById := groupGroup.Group("/:id")
+				membersGroup := groupById.Group("/members")
+				{
+					membersGroup.GET("", h.getGroupMembers)
+				}
 			}
 		}
 	}
@@ -370,41 +379,50 @@ func (h Handler) getChatHistory(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+func (h Handler) login(c *gin.Context) {
+	var body dto.LoginRequest
+	if err := c.Bind(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		return
+	}
+	token, err := h.s.Login(c.Request.Context(), body.Email, body.Password)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+	res := dto.LoginResponse{
+		Status: "ok",
+		Token:  token,
+	}
+	c.JSON(http.StatusOK, res)
+}
+
 func (h Handler) sendMsg(c *gin.Context) {
 	chatId, err := getIdUint(c)
-
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	userID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
 		return
 	}
 	var msg dto.SendMsgRequest
-
-	err = c.Bind(&msg)
-
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": err.Error(),
-		})
+	if err := c.Bind(&msg); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
 	domainMsg := domain.Message{
 		ChatID:  chatId,
-		UserID:  msg.UserId,
+		UserID:  userID.(uint),
 		Content: domain.MessageContent(msg.Content),
 		Mode:    domain.MessageMode("chat"),
 	}
-
 	err = h.s.SendMsg(c.Request.Context(), domainMsg)
-
 	if err != nil {
-		c.JSON(http.StatusConflict, gin.H{
-			"error": err.Error(),
-		})
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		return
 	}
-
 	c.JSON(http.StatusOK, struct{}{})
 }

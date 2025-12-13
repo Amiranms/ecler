@@ -18,3 +18,8 @@ type SendMsgRequest struct {
 	UserId  uint   `json:"user_id"`
 	Content string `json:"content"`
 }
+
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}

@@ -3,8 +3,12 @@ package service
 import (
 	"context"
 	"fmt"
+	"os"
+	"time"
 
 	"ecler.com/m/internal/domain"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // в тестах можно мокать Storage обычной
@@ -44,13 +48,15 @@ func NewService(r Repository) *Service {
 }
 
 func (s *Service) CreateUser(ctx context.Context, user domain.User) error {
-	// При создании юзера к нему прикрепляется рутовая группа
-
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("failed to hash password: %w", err)
+	}
+	user.Password = string(hashedPassword)
 	createdUser, err := s.r.CreateUser(ctx, user)
 	if err != nil {
 		return err
 	}
-
 	_, err = s.CreateUserRootGroup(ctx, createdUser)
 	return err
 }
@@ -186,10 +192,34 @@ func (s *Service) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.U
 
 func (s *Service) SendMsg(ctx context.Context, msg domain.Message) error {
 	err := s.r.SendMsg(ctx, msg)
-
 	if err != nil {
 		return fmt.Errorf("error while sending msg of user with id = %v  to chat with id = %v : %w", msg.UserID, msg.ChatID, err)
 	}
-
 	return nil
+}
+
+func (s *Service) Login(ctx context.Context, email, password string) (string, error) {
+	user, err := s.r.GetUser(ctx, email)
+	if err != nil {
+		return "", fmt.Errorf("invalid credentials")
+	}
+	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
+	if err != nil {
+		return "", fmt.Errorf("invalid credentials")
+	}
+	secret := os.Getenv("JWT_SECRET")
+	if secret == "" {
+		secret = "default-secret-key"
+	}
+	claims := jwt.MapClaims{
+		"user_id": user.ID,
+		"email":   user.Email,
+		"exp":     time.Now().Add(time.Hour * 24).Unix(),
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(secret))
+	if err != nil {
+		return "", fmt.Errorf("failed to generate token: %w", err)
+	}
+	return tokenString, nil
 }
