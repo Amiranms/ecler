@@ -1,0 +1,119 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"ecler.com/m/internal/domain"
+	"github.com/gin-gonic/gin"
+)
+
+type mockService struct{}
+
+func (m *mockService) CreateUser(ctx context.Context, user domain.User) error {
+	return nil
+}
+
+func (m *mockService) GetUser(ctx context.Context, email string) (domain.User, error) {
+	if email == "test@test.com" {
+		return domain.User{ID: 1, Email: "test@test.com", Name: "Test"}, nil
+	}
+	return domain.User{}, nil
+}
+
+func (m *mockService) CreateChat(ctx context.Context, groupId uint) (domain.Chat, error) {
+	return domain.Chat{ID: 1}, nil
+}
+
+func (m *mockService) GetChats(ctx context.Context) ([]domain.Chat, error) {
+	return []domain.Chat{{ID: 1}}, nil
+}
+
+func (m *mockService) GetChat(ctx context.Context, id uint) (domain.Chat, error) {
+	return domain.Chat{ID: id}, nil
+}
+
+func (m *mockService) DeleteChat(ctx context.Context, id uint) error {
+	return nil
+}
+
+func (m *mockService) GetChatHistory(ctx context.Context, chatId uint) ([]domain.Message, error) {
+	return []domain.Message{}, nil
+}
+
+func (m *mockService) SendMsg(ctx context.Context, msg domain.Message) error {
+	return nil
+}
+
+func (m *mockService) GetGroups(ctx context.Context) ([]domain.Group, error) {
+	return []domain.Group{{ID: 1}}, nil
+}
+
+func (m *mockService) CreateGroup(ctx context.Context, email string) (domain.Group, error) {
+	return domain.Group{ID: 1}, nil
+}
+
+func (m *mockService) GetGroup(ctx context.Context, id uint) (domain.Group, error) {
+	return domain.Group{ID: id}, nil
+}
+
+func (m *mockService) DeleteGroup(ctx context.Context, id uint) error {
+	return nil
+}
+
+func (m *mockService) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.User, error) {
+	return []domain.User{}, nil
+}
+
+func TestCreateUser(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	mockSvc := &mockService{}
+	h := NewHandler("3000", mockSvc)
+	h.Init()
+
+	req := httptest.NewRequest("POST", "/api/v1/users", nil)
+	w := httptest.NewRecorder()
+	h.r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", w.Code)
+	}
+	var resp map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	if resp["status"] != "ok" {
+		t.Errorf("expected status ok, got %v", resp["status"])
+	}
+}
+
+func TestGetUser(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	mockSvc := &mockService{}
+	h := NewHandler("3000", mockSvc)
+	h.Init()
+
+	req := httptest.NewRequest("GET", "/api/v1/users?email=test@test.com", nil)
+	w := httptest.NewRecorder()
+	h.r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", w.Code)
+	}
+}
+
+func TestGetGroups(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	mockSvc := &mockService{}
+	h := NewHandler("3000", mockSvc)
+	h.Init()
+
+	req := httptest.NewRequest("GET", "/api/v1/groups", nil)
+	w := httptest.NewRecorder()
+	h.r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", w.Code)
+	}
+}

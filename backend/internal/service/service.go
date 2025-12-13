@@ -42,17 +42,21 @@ func NewService(r Repository) *Service {
 		r: r,
 	}
 }
+
 func (s *Service) CreateUser(ctx context.Context, user domain.User) error {
-	// важно, при создании пользователя также необходимо создать группу
-	// это будет рутовая группая пользака. К ней будет привязана также сессия
+	// При создании юзера к нему прикрепляется рутовая группа
 
 	createdUser, err := s.r.CreateUser(ctx, user)
 	if err != nil {
 		return err
 	}
-	// TODO: здесь теоретически возможна ситуация, что пользак остался без рутовой сессии
+
 	_, err = s.CreateUserRootGroup(ctx, createdUser)
 	return err
+}
+
+func (s *Service) GetUser(ctx context.Context, email string) (domain.User, error) {
+	return s.r.GetUser(ctx, email)
 }
 
 func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) (domain.Group, error) {

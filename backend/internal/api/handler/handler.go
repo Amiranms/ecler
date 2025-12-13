@@ -14,6 +14,7 @@ import (
 
 type Service interface {
 	CreateUser(context.Context, domain.User) error
+	GetUser(context.Context, string) (domain.User, error)
 
 	CreateChat(context.Context, uint) (domain.Chat, error)
 	GetChats(context.Context) ([]domain.Chat, error)
@@ -31,8 +32,6 @@ type Service interface {
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
 }
 
-/// TODO: с маленькой буквы все методы, чтобы можно было экспортировать только сам handler
-
 type Handler struct {
 	port string
 	s    Service
@@ -40,7 +39,6 @@ type Handler struct {
 }
 
 func NewHandler(port string, service Service) *Handler {
-
 	return &Handler{
 		port: port,
 		s:    service,
@@ -49,54 +47,43 @@ func NewHandler(port string, service Service) *Handler {
 }
 
 func (h Handler) Init() {
-
 	h.r.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"message": "pong",
 		})
 	})
-
 	group := h.r.Group("api/v1")
 	{
 		userGroup := group.Group("/users")
 		{
-			userGroup.POST("", h.CreateUser)
+			userGroup.POST("", h.createUser)
+			userGroup.GET("", h.getUser)
 		}
-
-		// TODO: id -> chat_id
 		chatGroup := group.Group("/chats")
 		{
-			chatGroup.POST("", h.CreateChat)
-			chatGroup.GET("", h.GetChats)
-			chatGroup.GET("/:id", h.GetChat)
-			chatGroup.DELETE("/:id", h.DeleteChat)
-
+			chatGroup.POST("", h.createChat)
+			chatGroup.GET("", h.getChats)
+			chatGroup.GET("/:id", h.getChat)
+			chatGroup.DELETE("/:id", h.deleteChat)
 			chatById := chatGroup.Group("/:id")
-
 			messagesGroup := chatById.Group("/messages")
 			{
 				messagesGroup.GET("", h.getChatHistory)
-				messagesGroup.POST("", h.SendMsg)
+				messagesGroup.POST("", h.sendMsg)
 			}
-
 		}
-		// TODO: id -> group_id
 		groupGroup := group.Group("/groups")
 		{
-			groupGroup.GET("", h.GetGroups)
-			groupGroup.POST("", h.CreateGroup)
-			groupGroup.GET("/:id", h.GetGroup)
-			groupGroup.DELETE("/:id", h.DeleteGroup)
-
+			groupGroup.GET("", h.getGroups)
+			groupGroup.POST("", h.createGroup)
+			groupGroup.GET("/:id", h.getGroup)
+			groupGroup.DELETE("/:id", h.deleteGroup)
 			groupById := groupGroup.Group("/:id")
-
 			membersGroup := groupById.Group("/members")
 			{
 				membersGroup.GET("", h.getGroupMembers)
 			}
-
 		}
-
 	}
 }
 
@@ -106,7 +93,7 @@ func (c Handler) ServeAndListen() {
 	}
 }
 
-func (h Handler) CreateUser(c *gin.Context) {
+func (h Handler) createUser(c *gin.Context) {
 	var body dto.CreateUserRequest
 	c.Bind(&body)
 
@@ -131,7 +118,29 @@ func (h Handler) CreateUser(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) CreateChat(c *gin.Context) {
+func (h Handler) getUser(c *gin.Context) {
+	email := c.Query("email")
+
+	if email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "invalid query param. User email expected",
+		})
+		return
+	}
+	u, err := h.s.GetUser(c.Request.Context(), email)
+
+	if err != nil {
+		c.JSON(http.StatusConflict, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "ok",
+		"user":   u,
+	})
+}
+
+func (h Handler) createChat(c *gin.Context) {
 	var body dto.CreateChatRequest
 	c.Bind(&body)
 
@@ -150,7 +159,7 @@ func (h Handler) CreateChat(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) GetChats(c *gin.Context) {
+func (h Handler) getChats(c *gin.Context) {
 	chats, err := h.s.GetChats(c.Request.Context())
 
 	if err != nil {
@@ -166,7 +175,7 @@ func (h Handler) GetChats(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) GetChat(c *gin.Context) {
+func (h Handler) getChat(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 
 	if err != nil {
@@ -191,7 +200,7 @@ func (h Handler) GetChat(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) DeleteChat(c *gin.Context) {
+func (h Handler) deleteChat(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 
 	if err != nil {
@@ -210,7 +219,7 @@ func (h Handler) DeleteChat(c *gin.Context) {
 	c.JSON(http.StatusOK, struct{}{})
 }
 
-func (h Handler) GetGroups(c *gin.Context) {
+func (h Handler) getGroups(c *gin.Context) {
 	groups, err := h.s.GetGroups(c.Request.Context())
 	if err != nil {
 		log.Println("GetGroups: failed to get all groups")
@@ -224,7 +233,7 @@ func (h Handler) GetGroups(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) CreateGroup(c *gin.Context) {
+func (h Handler) createGroup(c *gin.Context) {
 	var owner dto.CreateGroupRequest
 	c.Bind(&owner)
 
@@ -245,7 +254,6 @@ func (h Handler) CreateGroup(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-// TODO: rename and use every time we need to extract uint id
 func getIdUint(c *gin.Context) (uint, error) {
 	groupIdStr := c.Param("id")
 
@@ -257,7 +265,7 @@ func getIdUint(c *gin.Context) (uint, error) {
 	return uint(groupId), nil
 }
 
-func (h Handler) GetGroup(c *gin.Context) {
+func (h Handler) getGroup(c *gin.Context) {
 	groupId, err := getIdUint(c)
 
 	if err != nil {
@@ -283,7 +291,7 @@ func (h Handler) GetGroup(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) DeleteGroup(c *gin.Context) {
+func (h Handler) deleteGroup(c *gin.Context) {
 	groupId, err := getIdUint(c)
 
 	if err != nil {
@@ -362,7 +370,7 @@ func (h Handler) getChatHistory(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-func (h Handler) SendMsg(c *gin.Context) {
+func (h Handler) sendMsg(c *gin.Context) {
 	chatId, err := getIdUint(c)
 
 	if err != nil {
