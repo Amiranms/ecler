@@ -444,3 +444,17 @@ func (r *FileRepository) SendMsg(ctx context.Context, msg domain.Message) error 
 
 	return nil
 }
+
+// --- Auth session methods to satisfy Repository interface ---
+
+func (r *FileRepository) CreateAuthSession(ctx context.Context, ss domain.AuthSession) (domain.AuthSession, error) {
+	return ss, nil
+}
+
+func (r *FileRepository) UpdateAuthSessionRefreshToken(ctx context.Context, old, new string) (domain.AuthSession, error) {
+	return domain.AuthSession{}, nil
+}
+
+func (r *FileRepository) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
+	return nil
+}

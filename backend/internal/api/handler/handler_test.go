@@ -78,7 +78,18 @@ func (m *mockService) Login(ctx context.Context, email, password string) (domain
 	return domain.User{ID: 1, Email: email, Name: "Test User"}, nil
 }
 
-// generateTestToken создает тестовый JWT токен
+func (m *mockService) CreateAuthSession(ctx context.Context, ss domain.AuthSession) (domain.AuthSession, error) {
+	return ss, nil
+}
+
+func (m *mockService) UpdateAuthSessionRefreshToken(ctx context.Context, old, new string) (domain.AuthSession, error) {
+	return domain.AuthSession{}, nil
+}
+
+func (m *mockService) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
+	return nil
+}
+
 func generateTestToken(userID uint, secret string) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id": userID,
