@@ -1,0 +1,1 @@
+const baseUrl = "http://localhost:8322/v1/api"
