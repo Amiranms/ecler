@@ -1,1 +1,1 @@
-const baseUrl = "http://localhost:8322/v1/api"
+export const baseUrl = "http://localhost:3000/api/v1";

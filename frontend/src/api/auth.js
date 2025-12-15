@@ -1,29 +1,13 @@
-/* 
-POST /api/auth/login
-{
-    "login": "string",
-    "password": "string"
+import { apiClient } from "./client";
+
+export async function signIn({ email, password }) {
+  return apiClient.post("/auth/signin", { email, password });
 }
 
-response:
-
-OK 200 {
-    "status": "ok",
-    "user": {
-        "id":  number,
-        "login": "string", 
-        "avatarUrl": "string"
-    }
+export async function signUp({ name, email, password }) {
+  return apiClient.post("/auth/signup", { name, email, password });
 }
 
-ERROR 400 {
-    "status": "error",
-    "message": "string"
+export async function getCurrentUser({ email, token }) {
+  return apiClient.get(`/users?email=${encodeURIComponent(email)}`, { token });
 }
-
-ERROR 401 {
-    "status": "error", 
-    "message": "string"
-}
-
-*/
