@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"ecler.com/m/internal/api/dto"
 	"ecler.com/m/internal/domain"
@@ -15,7 +16,10 @@ import (
 type Service interface {
 	CreateUser(context.Context, domain.User) error
 	GetUser(context.Context, string) (domain.User, error)
-	Login(context.Context, string, string) (string, error)
+	Login(context.Context, string, string) (domain.User, error)
+	CreateAuthSession(context.Context, domain.AuthSession) (domain.AuthSession, error)
+	UpdateAuthSessionRefreshToken(context.Context, string, string) (domain.AuthSession, error)
+	RevokeSession(context.Context, domain.AuthSession) error
 
 	CreateChat(context.Context, uint) (domain.Chat, error)
 	GetChats(context.Context) ([]domain.Chat, error)
@@ -29,7 +33,6 @@ type Service interface {
 	CreateGroup(context.Context, string) (domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
-
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
 }
 
@@ -37,13 +40,16 @@ type Handler struct {
 	port string
 	s    Service
 	r    *gin.Engine
+	tm   tokenManager
 }
 
-func NewHandler(port string, service Service) *Handler {
+func NewHandler(secret, port string, service Service) *Handler {
+	tm := NewtokenManager(secret)
 	return &Handler{
 		port: port,
 		s:    service,
 		r:    gin.Default(),
+		tm:   tm,
 	}
 }
 
@@ -57,12 +63,15 @@ func (h Handler) Init() {
 	{
 		authGroup := group.Group("/auth")
 		{
-			authGroup.POST("/login", h.login)
-			authGroup.POST("/register", h.createUser)
+			authGroup.POST("/signin", h.login)
+			authGroup.POST("/signup", h.signUp)
 		}
 		protected := group.Group("")
 		protected.Use(h.authMiddleware())
 		{
+			protected.POST("/refresh", h.refresh)
+			protected.POST("/logout", h.logout)
+
 			userGroup := protected.Group("/users")
 			{
 				userGroup.GET("", h.getUser)
@@ -102,20 +111,28 @@ func (c Handler) ServeAndListen() {
 	}
 }
 
-func (h Handler) createUser(c *gin.Context) {
-	var body dto.CreateUserRequest
+func (h Handler) signUp(c *gin.Context) {
+	var body dto.SignUpRequest
 	c.Bind(&body)
+
+	hashedPassword, err := h.tm.HashPassword(body.Password)
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+	}
 
 	u := domain.User{
 		Name:     body.Name,
 		Email:    body.Email,
-		Password: body.Password,
+		Password: hashedPassword,
 	}
 
-	err := h.s.CreateUser(c.Request.Context(), u)
+	err = h.s.CreateUser(c.Request.Context(), u)
 	if err != nil {
 		log.Println("CreateUser: user creation failed")
-		c.JSON(http.StatusConflict, fmt.Errorf("user creation failed:%w", err))
+		c.JSON(http.StatusConflict, gin.H{
+			"error": fmt.Errorf("user creation failed:%w", err).Error(),
+		},
+		)
 		return
 	}
 
@@ -385,15 +402,64 @@ func (h Handler) login(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
 		return
 	}
-	token, err := h.s.Login(c.Request.Context(), body.Email, body.Password)
+
+	user, err := h.s.Login(c.Request.Context(), body.Email, body.Password)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": "User not found",
+		})
+		return
+	}
+
+	ok := h.tm.CompareHashAndPassword(user.Password, body.Password)
+	if !ok {
+		c.JSON(
+			http.StatusConflict,
+			gin.H{"error": "Invalid credentials"},
+		)
+		return
+	}
+
+	refreshToken, _ := GenerateRefreshToken()
+	refreshTokenHashed := HashRefreshToken(refreshToken)
+
+	ss := domain.AuthSession{
+		UserID:      user.ID,
+		RefreshHash: refreshTokenHashed,
+		UserAgent:   c.Request.UserAgent(),
+		IPAddress:   c.ClientIP(),
+		ExpiresAt:   time.Now().Add(30 * 24 * time.Hour),
+	}
+	ss, err = h.s.CreateAuthSession(c.Request.Context(), ss)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "AuthSession creation failed",
+		})
+		return
+	}
+
+	token, err := h.tm.GenerateAccessTokenWithClaims(ss)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
+
+	c.SetCookie(
+		"refresh_token",
+		refreshToken,
+		30*24*60*60,
+		"/",
+		"",
+		false, // secure
+		true,  // httpOnly
+	)
+
 	res := dto.LoginResponse{
 		Status: "ok",
 		Token:  token,
 	}
+
 	c.JSON(http.StatusOK, res)
 }
 
@@ -425,4 +491,72 @@ func (h Handler) sendMsg(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, struct{}{})
+}
+
+func (h Handler) refresh(c *gin.Context) {
+	refreshToken, err := c.Cookie("refresh_token")
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "Failed to get refresh token from cookie",
+		})
+		return
+	}
+
+	refreshTokenHashed := HashRefreshToken(refreshToken)
+	newRefresh, _ := GenerateRefreshToken()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to generate refresh token",
+		})
+		return
+	}
+	newRefreshTokenHashed := HashRefreshToken(newRefresh)
+
+	ss, err := h.s.UpdateAuthSessionRefreshToken(c.Request.Context(), refreshTokenHashed, newRefreshTokenHashed)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "Invalid or expired refresh token",
+		})
+		return
+	}
+
+	accessToken, err := h.tm.GenerateAccessTokenWithClaims(ss)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "generate access token failed",
+		})
+		return
+	}
+
+	c.SetCookie("refresh_token", newRefresh, 30*24*60*60, "/", "", false, true)
+
+	res := dto.RefreshResponse{
+		Status: "ok",
+		Token:  accessToken,
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) logout(c *gin.Context) {
+	refreshToken, err := c.Cookie("refresh_token")
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "Failed to get refresh token from cookie",
+		})
+		return
+	}
+
+	refreshTokenHashed := HashRefreshToken(refreshToken)
+
+	err = h.s.RevokeSession(c.Request.Context(), domain.AuthSession{RefreshHash: refreshTokenHashed})
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Failed to revoke session",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, "")
 }

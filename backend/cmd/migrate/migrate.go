@@ -5,12 +5,11 @@ import (
 
 	"ecler.com/m/internal/initializers"
 	"ecler.com/m/internal/models"
-	"ecler.com/m/internal/repository"
 )
 
 func main() {
 	initializers.LoadEnvVariables()
-	db, err := repository.ConnectDB()
+	db, err := initializers.ConnectToDB()
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
@@ -29,6 +28,7 @@ func main() {
 		&models.Chat{},
 		&models.Message{},
 		&models.Material{},
+		&models.AuthSession{},
 	)
 	if err != nil {
 		log.Fatalf("Migrations failed: %v", err)

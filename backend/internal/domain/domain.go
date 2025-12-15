@@ -1,5 +1,7 @@
 package domain
 
+import "time"
+
 type Chat struct {
 	ID       uint
 	Owner    Group
@@ -52,4 +54,13 @@ type User struct {
 	Email     string
 	RootGroup Group
 	Groups    []Group
+}
+
+type AuthSession struct {
+	ID          uint
+	UserID      uint
+	RefreshHash string
+	ExpiresAt   time.Time
+	UserAgent   string
+	IPAddress   string
 }

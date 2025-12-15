@@ -1,17 +1,23 @@
 package handler
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
+	"time"
 
 	"ecler.com/m/internal/domain"
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type mockService struct{}
+
+var test_secret = "test_secret"
 
 func (m *mockService) CreateUser(ctx context.Context, user domain.User) error {
 	return nil
@@ -68,17 +74,37 @@ func (m *mockService) GetGroupMembers(ctx context.Context, groupId uint) ([]doma
 	return []domain.User{}, nil
 }
 
-func (m *mockService) Login(ctx context.Context, email, password string) (string, error) {
-	return "mock-token", nil
+func (m *mockService) Login(ctx context.Context, email, password string) (domain.User, error) {
+	return domain.User{ID: 1, Email: email, Name: "Test User"}, nil
+}
+
+// generateTestToken создает тестовый JWT токен
+func generateTestToken(userID uint, secret string) (string, error) {
+	claims := jwt.MapClaims{
+		"user_id": userID,
+		"email":   "test@test.com",
+		"exp":     time.Now().Add(time.Hour * 24).Unix(),
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString([]byte(secret))
 }
 
 func TestCreateUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	mockSvc := &mockService{}
-	h := NewHandler("3000", mockSvc)
+
+	h := NewHandler(test_secret, "3000", mockSvc)
 	h.Init()
 
-	req := httptest.NewRequest("POST", "/api/v1/users", nil)
+	body := map[string]string{
+		"name":     "Test User",
+		"email":    "test@test.com",
+		"password": "password123",
+	}
+	bodyBytes, _ := json.Marshal(body)
+
+	req := httptest.NewRequest("POST", "/api/v1/auth/signup", bytes.NewBuffer(bodyBytes))
+	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	h.r.ServeHTTP(w, req)
 
@@ -94,11 +120,20 @@ func TestCreateUser(t *testing.T) {
 
 func TestGetUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+	os.Setenv("JWT_SECRET", test_secret)
+	defer os.Unsetenv("JWT_SECRET")
+
 	mockSvc := &mockService{}
-	h := NewHandler("3000", mockSvc)
+	h := NewHandler(test_secret, "3000", mockSvc)
 	h.Init()
 
+	token, err := generateTestToken(1, test_secret)
+	if err != nil {
+		t.Fatalf("failed to generate token: %v", err)
+	}
+
 	req := httptest.NewRequest("GET", "/api/v1/users?email=test@test.com", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
 	h.r.ServeHTTP(w, req)
 
@@ -109,11 +144,20 @@ func TestGetUser(t *testing.T) {
 
 func TestGetGroups(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+	os.Setenv("JWT_SECRET", test_secret)
+	defer os.Unsetenv("JWT_SECRET")
+
 	mockSvc := &mockService{}
-	h := NewHandler("3000", mockSvc)
+	h := NewHandler(test_secret, "3000", mockSvc)
 	h.Init()
 
+	token, err := generateTestToken(1, test_secret)
+	if err != nil {
+		t.Fatalf("failed to generate token: %v", err)
+	}
+
 	req := httptest.NewRequest("GET", "/api/v1/groups", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
 	h.r.ServeHTTP(w, req)
 

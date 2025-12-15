@@ -3,12 +3,8 @@ package service
 import (
 	"context"
 	"fmt"
-	"os"
-	"time"
 
 	"ecler.com/m/internal/domain"
-	"github.com/golang-jwt/jwt/v5"
-	"golang.org/x/crypto/bcrypt"
 )
 
 // в тестах можно мокать Storage обычной
@@ -16,8 +12,11 @@ import (
 type Repository interface {
 	CreateUser(context.Context, domain.User) (domain.User, error)
 	GetUser(context.Context, string) (domain.User, error)
-
+	CreateAuthSession(context.Context, domain.AuthSession) (domain.AuthSession, error)
+	UpdateAuthSessionRefreshToken(context.Context, string, string) (domain.AuthSession, error)
 	CreateRootSession(context.Context) (domain.Session, error)
+	RevokeSession(context.Context, domain.AuthSession) error 
+
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
 	GetGroupById(context.Context, uint) (domain.Group, error) // duplication with GetGroup
 
@@ -48,11 +47,6 @@ func NewService(r Repository) *Service {
 }
 
 func (s *Service) CreateUser(ctx context.Context, user domain.User) error {
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("failed to hash password: %w", err)
-	}
-	user.Password = string(hashedPassword)
 	createdUser, err := s.r.CreateUser(ctx, user)
 	if err != nil {
 		return err
@@ -198,28 +192,27 @@ func (s *Service) SendMsg(ctx context.Context, msg domain.Message) error {
 	return nil
 }
 
-func (s *Service) Login(ctx context.Context, email, password string) (string, error) {
+func (s *Service) Login(ctx context.Context, email, password string) (domain.User, error) {
 	user, err := s.r.GetUser(ctx, email)
 	if err != nil {
-		return "", fmt.Errorf("invalid credentials")
+		return domain.User{}, fmt.Errorf("invalid credentials")
 	}
-	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
-	if err != nil {
-		return "", fmt.Errorf("invalid credentials")
-	}
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		secret = "default-secret-key"
-	}
-	claims := jwt.MapClaims{
-		"user_id": user.ID,
-		"email":   user.Email,
-		"exp":     time.Now().Add(time.Hour * 24).Unix(),
-	}
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenString, err := token.SignedString([]byte(secret))
-	if err != nil {
-		return "", fmt.Errorf("failed to generate token: %w", err)
-	}
-	return tokenString, nil
+
+	return user, nil
 }
+
+func (s *Service) CreateAuthSession(ctx context.Context, ss domain.AuthSession) (domain.AuthSession, error) {
+	return s.r.CreateAuthSession(ctx, ss)
+}
+
+func (s *Service) UpdateAuthSessionRefreshToken(ctx context.Context, old, new string) (domain.AuthSession, error) {
+	return s.r.UpdateAuthSessionRefreshToken(ctx, old, new)
+}
+
+func (s *Service) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
+	return s.r.RevokeSession(ctx, ss)
+}
+
+// z ,sk ,kbpjr r njve?
+// xnj,s yfgbcfnm xnj-nj rhfcbdjt
+// yj gjkexbkjcm jgznm ujdyj

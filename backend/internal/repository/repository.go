@@ -4,42 +4,15 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"time"
 
 	"ecler.com/m/internal/domain"
-	"ecler.com/m/internal/initializers"
 	"ecler.com/m/internal/models"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 type Repository struct {
 	db *gorm.DB
-}
-
-func ConnectDB() (*gorm.DB, error) {
-	GetEnv := initializers.GetEnv
-	dbHost := GetEnv("DB_HOST", "localhost")
-	dbUser := GetEnv("POSTGRES_USER", "postgres")
-	dbPassword := GetEnv("POSTGRES_PASSWORD", "")
-	dbName := GetEnv("POSTGRES_DB", "ecler_storage")
-	dbPort := GetEnv("POSTGRES_PORT", "5432")
-	dbSSLMode := GetEnv("DB_SSLMODE", "disable")
-	if dbPassword == "" {
-		log.Fatal("DB_PASSWORD is not set")
-	}
-	dsn := fmt.Sprintf(
-		"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
-		dbHost, dbUser, dbPassword, dbName, dbPort, dbSSLMode,
-	)
-	config := &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
-	}
-	db, err := gorm.Open(postgres.Open(dsn), config)
-	if err != nil {
-		return nil, err
-	}
-	return db, nil
 }
 
 func NewRepository(db *gorm.DB) *Repository {
@@ -372,9 +345,76 @@ func (r *Repository) SendMsg(ctx context.Context, msg domain.Message) error {
 	return nil
 }
 
+func (r *Repository) CreateAuthSession(ctx context.Context, s domain.AuthSession) (domain.AuthSession, error) {
+	var m models.AuthSession
+
+	err := r.db.WithContext(ctx).
+		Where(models.AuthSession{
+			UserID: s.UserID,
+		}).
+		Assign(models.AuthSession{
+			RefreshHash: s.RefreshHash,
+			ExpiresAt:   s.ExpiresAt,
+			UserAgent:   s.UserAgent,
+			IPAddress:   s.IPAddress,
+			RevokedAt:   nil,
+		}).
+		FirstOrCreate(&m).Error
+
+	if err != nil {
+		return domain.AuthSession{}, fmt.Errorf("authSession creation failed: %w", err)
+	}
+
+	s.ID = m.ID
+	return s, nil
+}
+
+func (r *Repository) UpdateAuthSessionRefreshToken(ctx context.Context, old, new string) (domain.AuthSession, error) {
+	var m models.AuthSession
+
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := tx.
+			Where("refresh_hash = ? AND revoked_at IS NULL", old).
+			First(&m).Error
+
+		if err != nil {
+			return err
+		}
+
+		if time.Now().After(m.ExpiresAt) {
+			return fmt.Errorf("session expired")
+		}
+		m.RefreshHash = new
+		tx.Save(&m)
+
+		return nil
+	})
+
+	if err != nil {
+		return domain.AuthSession{}, err
+	}
+
+	return domain.AuthSession{
+		ID:          m.ID,
+		UserID:      m.UserID,
+		RefreshHash: m.RefreshHash,
+		ExpiresAt:   m.ExpiresAt,
+		UserAgent:   m.UserAgent,
+		IPAddress:   m.IPAddress,
+	}, nil
+}
+
+func (r *Repository) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
+	return r.db.WithContext(ctx).
+		Model(&models.AuthSession{}).
+		Where("refresh_hash = ? AND revoked_at IS NULL", ss.RefreshHash). // ✅ Строковый запрос и проверка на уже отозванную
+		Update("revoked_at", time.Now()).
+		Error
+}
+
 func (r *Repository) getUserGroupsInTx(ctx context.Context, tx *gorm.DB, userId uint) ([]domain.Group, error) {
 	var userGroupMembers []models.GroupMember
-	res := tx.Where(&models.GroupMember{UserID: userId}).Find(&userGroupMembers)
+	res := tx.WithContext(ctx).Where(&models.GroupMember{UserID: userId}).Find(&userGroupMembers)
 	if res.Error != nil {
 		log.Printf("Error while trying to get groups for user with id = %v : %v", userId, res.Error)
 		return nil, res.Error

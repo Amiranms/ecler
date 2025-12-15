@@ -1,6 +1,8 @@
 package models
 
 import (
+	"time"
+
 	"gorm.io/gorm"
 )
 
@@ -81,4 +83,17 @@ type Material struct {
 	Message *Message     `gorm:"foreignKey:MessageID;constraint:OnDelete:CASCADE"`
 	Session *RootSession `gorm:"foreignKey:SessionID;constraint:OnDelete:CASCADE"`
 	Author  User         `gorm:"foreignKey:AuthorID;constraint:OnDelete:SET NULL"`
+}
+
+type AuthSession struct {
+	gorm.Model
+	UserID      uint   `gorm:"type:uint;index"`
+	RefreshHash string `gorm:"not null;size:255"`
+	ExpiresAt   time.Time
+	RevokedAt   *time.Time
+
+	UserAgent string
+	IPAddress string
+
+	User User `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE"`
 }

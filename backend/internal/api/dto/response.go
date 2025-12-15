@@ -53,3 +53,8 @@ type LoginResponse struct {
 	Status string `json:"status"`
 	Token  string `json:"token"`
 }
+
+type RefreshResponse struct {
+	Status string `json:"status"`
+	Token  string `json:"token"`
+}
