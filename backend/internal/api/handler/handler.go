@@ -503,7 +503,7 @@ func (h Handler) refresh(c *gin.Context) {
 	}
 
 	refreshTokenHashed := HashRefreshToken(refreshToken)
-	newRefresh, _ := GenerateRefreshToken()
+	newRefresh, err := GenerateRefreshToken()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "Failed to generate refresh token",

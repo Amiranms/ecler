@@ -73,6 +73,19 @@ services:
       - .env:/app/.env 
     networks:
       - app-network
+
+  frontend:
+    build:
+      context: ../frontend   
+      dockerfile: Dockerfile
+    container_name: mstojanami_frontend
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "5173:80"   
+    networks:
+      - app-network
     
 volumes:
   pgdata:
