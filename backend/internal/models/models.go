@@ -97,3 +97,22 @@ type AuthSession struct {
 
 	User User `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE"`
 }
+
+type InvitationStatus string
+
+const (
+	InvitationStatusPending  InvitationStatus = "pending"
+	InvitationStatusAccepted InvitationStatus = "accepted"
+	InvitationStatusDeclined InvitationStatus = "declined"
+)
+
+type GroupInvitation struct {
+	gorm.Model
+	GroupID      uint             `gorm:"type:uint;not null;index"`
+	InviterID    uint             `gorm:"type:uint;not null;index"`
+	InviteeEmail string           `gorm:"not null;size:255;index"`
+	Status       InvitationStatus `gorm:"type:varchar(20);not null;default:'pending'"`
+
+	Group   Group `gorm:"foreignKey:GroupID;constraint:OnDelete:CASCADE"`
+	Inviter User  `gorm:"foreignKey:InviterID;constraint:OnDelete:CASCADE"`
+}

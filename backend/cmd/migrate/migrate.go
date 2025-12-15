@@ -29,6 +29,7 @@ func main() {
 		&models.Message{},
 		&models.Material{},
 		&models.AuthSession{},
+		&models.GroupInvitation{},
 	)
 	if err != nil {
 		log.Fatalf("Migrations failed: %v", err)

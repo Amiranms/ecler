@@ -64,3 +64,11 @@ type AuthSession struct {
 	UserAgent   string
 	IPAddress   string
 }
+
+
+type GroupInvitation struct {
+	ID           uint
+	GroupID      uint
+	InviterID    uint
+	InviteeEmail string
+}

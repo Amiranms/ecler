@@ -35,6 +35,7 @@ type Service interface {
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
+	InviteUser(context.Context, domain.GroupInvitation) error
 }
 
 type Handler struct {
@@ -107,6 +108,9 @@ func (h Handler) Init() {
 				groupGroup.GET("/:id", h.getGroup)
 				groupGroup.DELETE("/:id", h.deleteGroup)
 				groupById := groupGroup.Group("/:id")
+				{
+					groupById.POST("/invite", h.inviteUser)
+				}
 				membersGroup := groupById.Group("/members")
 				{
 					membersGroup.GET("", h.getGroupMembers)
@@ -170,7 +174,7 @@ func (h Handler) getUser(c *gin.Context) {
 		c.JSON(http.StatusConflict, err)
 		return
 	}
-
+	u.Password = ""
 	c.JSON(http.StatusOK, gin.H{
 		"status": "ok",
 		"user":   u,
@@ -570,4 +574,37 @@ func (h Handler) logout(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, "")
+}
+
+func (h Handler) inviteUser(c *gin.Context) {
+
+	grouId, err := getIdUint(c)
+
+	if err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	var body dto.InviteUserToGroupRequest
+	if err := c.Bind(&body); err != nil {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	gi := domain.GroupInvitation{
+		GroupID:      grouId,
+		InviterID:    body.FromId,
+		InviteeEmail: body.ToEmail,
+	}
+
+	if err := h.s.InviteUser(c.Request.Context(), gi); err != nil {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusAccepted, gin.H{
+		"status": "ok",
+	})
 }

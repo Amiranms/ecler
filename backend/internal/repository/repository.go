@@ -412,6 +412,29 @@ func (r *Repository) RevokeSession(ctx context.Context, ss domain.AuthSession) e
 		Error
 }
 
+func (r *Repository) InviteUser(ctx context.Context, inv domain.GroupInvitation) error {
+	var m models.GroupInvitation
+
+	err := r.db.WithContext(ctx).
+		Where(models.GroupInvitation{
+			GroupID:      inv.GroupID,
+			InviterID:    inv.InviterID,
+			InviteeEmail: inv.InviteeEmail,
+		}).
+		Assign(models.GroupInvitation{
+			GroupID:      inv.GroupID,
+			InviterID:    inv.InviterID,
+			InviteeEmail: inv.InviteeEmail,
+			Status:       models.InvitationStatusPending,
+		}).
+		FirstOrCreate(&m).Error
+
+	return err
+}
+
+// -----------------------------------------------------------------------
+// --------------------------- internal ----------------------------------
+
 func (r *Repository) getUserGroupsInTx(ctx context.Context, tx *gorm.DB, userId uint) ([]domain.Group, error) {
 	var userGroupMembers []models.GroupMember
 	res := tx.WithContext(ctx).Where(&models.GroupMember{UserID: userId}).Find(&userGroupMembers)
@@ -702,3 +725,6 @@ func (r *Repository) convertMessage(ctx context.Context, m *models.Message) doma
 	}
 	return msg
 }
+
+// --------------------------- internal ----------------------------------
+// -----------------------------------------------------------------------

@@ -15,7 +15,7 @@ type Repository interface {
 	CreateAuthSession(context.Context, domain.AuthSession) (domain.AuthSession, error)
 	UpdateAuthSessionRefreshToken(context.Context, string, string) (domain.AuthSession, error)
 	CreateRootSession(context.Context) (domain.Session, error)
-	RevokeSession(context.Context, domain.AuthSession) error 
+	RevokeSession(context.Context, domain.AuthSession) error
 
 	MakeUserRoot(context.Context, domain.Group, domain.User) error
 	GetGroupById(context.Context, uint) (domain.Group, error) // duplication with GetGroup
@@ -32,6 +32,7 @@ type Repository interface {
 	GetGroups(context.Context) ([]domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
+	InviteUser(context.Context, domain.GroupInvitation) error
 
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
 }
@@ -211,6 +212,10 @@ func (s *Service) UpdateAuthSessionRefreshToken(ctx context.Context, old, new st
 
 func (s *Service) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
 	return s.r.RevokeSession(ctx, ss)
+}
+
+func (s *Service) InviteUser(ctx context.Context, gi domain.GroupInvitation) error {
+	return s.r.InviteUser(ctx, gi)
 }
 
 // z ,sk ,kbpjr r njve?

@@ -23,3 +23,8 @@ type LoginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
+
+type InviteUserToGroupRequest struct {
+	FromId  uint   `json:"from_id"`
+	ToEmail string `json:"to_email"`
+}
