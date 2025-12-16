@@ -7,17 +7,20 @@ const userSlice = createSlice({
   initialState: {
     currentUser: createUser(),
     logged: false,
+    accessToken: "",
   },
 
   reducers: {
     setUser(state, action) {
       state.currentUser = createUser(action.payload);
       state.logged = true;
+      state.accessToken = action.payload.accessToken;
     },
 
     clearUser(state) {
       state.currentUser = createUser();
       state.logged = null;
+      state.accessToken = "";
     },
   },
 });

@@ -13,7 +13,7 @@ async function handleLogin({ email, password }) {
     return data;        
   } catch (e) {
     console.error(e);
-    throw e;                 
+    return undefined              
   }
 }
 

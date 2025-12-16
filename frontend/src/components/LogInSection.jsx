@@ -3,6 +3,8 @@ import { AuthenticatedUsers } from "../mock/MockUsers";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { setUser } from "../store/slices/authSlice";
+import { getCurrentUser, signIn } from "../api/auth";
+import { isStatusOK } from "../api/client";
 
 const SUBMIT_BUTTON_STYLES = {
   position: "absolute",
@@ -16,6 +18,16 @@ const SUBMIT_BUTTON_STYLES = {
   fontFamily: "inherit",
 };
 
+async function handleLogin({ email, password }) {
+  try {
+    const data = await signIn({ email, password });
+    return data;
+  } catch (e) {
+    console.error(e);
+    throw e;
+  }
+}
+
 export default function LogInSection() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
@@ -24,48 +36,62 @@ export default function LogInSection() {
 
   const currentUser = useSelector((state) => state.user.currentUser);
   const dispatch = useDispatch();
-  
+
   const handleLoginChange = (event) => {
     setLogin(event.target.value);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const user = AuthenticatedUsers.find(
-      (u) => u.login === login && u.password === password
-    );
+    try {
+      console.log(login, password);
 
-    if (user) {
-      console.log("success");
-      setError("");
-      setLogedIn(true);
-      dispatch(
-        setUser({
-          id: user.id,
-          currentUser: user.login,
-          isLoggedIn: true,
-          avatarUrl: user.avatarUrl,
-        })
-      );
-    } else {
-      console.log("fail");
-      setError("Incorrect login or password");
+      const signInResp = await signIn({ email: login, password: password });
+      if (isStatusOK(signInResp)) {
+        const accessToken = signInResp.token;
+        const userResp = await getCurrentUser({
+          email: login,
+          token: accessToken,
+        });
+        if (isStatusOK(userResp)) {
+          const user = userResp.user;
+          console.log("success");
+          console.log(user);
+
+          setError("");
+          setLogedIn(true);
+          dispatch(
+            setUser({
+              id: user.ID,
+              email: user.Email,
+              name: user.Name,
+              groups: user.Groups,
+              isLoggedIn: true,
+              avatarUrl: user?.avatarUrl,
+            })
+          );
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      setError("Что‑то пошло не так");
     }
   };
+
   return (
     <>
       {logedIn ? (
         <>
-          <p> Welcome, {currentUser} </p>
+          <p> Welcome, {currentUser.name} </p>
           <Link to="/chat">
             <button style={SUBMIT_BUTTON_STYLES}> GO </button>
           </Link>
         </>
       ) : (
         <form style={{ margin: "50px" }} onSubmit={handleSubmit}>
-          <label htmlFor="login">
-            login:
+          <label htmlFor="email">
+            email:
             <br />
           </label>
           <input

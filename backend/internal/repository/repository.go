@@ -48,34 +48,40 @@ func (r *Repository) CreateUser(ctx context.Context, user domain.User) (domain.U
 func (r *Repository) GetUser(ctx context.Context, email string) (domain.User, error) {
 	var user domain.User
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var m models.User
-		err := tx.Where("Email = ?", email).First(&m).Error
-		if err != nil {
-			log.Printf("User with email = %v not found: %v", email, err)
-			return err
-		}
-		groups, err := r.getUserGroupsInTx(ctx, tx, m.ID)
-		if err != nil {
-			log.Printf("Groups not found for user with email = %v: %v", email, err)
-			return err
-		}
-		rootGroup, err := r.getUserRootGroupInTx(ctx, tx, m.ID)
-		if err != nil {
-			log.Printf("Root group not found for user with email = %v: %v", email, err)
-			return err
-		}
-		user = domain.User{
-			ID:        m.ID,
-			Name:      m.Name,
-			Password:  m.Password,
-			Email:     m.Email,
-			RootGroup: rootGroup,
-			Groups:    groups,
-		}
-		return nil
+		var err error
+		user, err = r.getUserInTx(ctx, tx, email)
+		return err
 	})
 	if err != nil {
 		return domain.User{}, err
+	}
+	return user, nil
+}
+
+func (r *Repository) getUserInTx(ctx context.Context, tx *gorm.DB, email string) (domain.User, error) {
+	var m models.User
+	err := tx.Where("Email = ?", email).First(&m).Error
+	if err != nil {
+		log.Printf("User with email = %v not found: %v", email, err)
+		return domain.User{}, err
+	}
+	groups, err := r.getUserGroupsInTx(ctx, tx, m.ID)
+	if err != nil {
+		log.Printf("Groups not found for user with email = %v: %v", email, err)
+		return domain.User{}, err
+	}
+	rootGroup, err := r.getUserRootGroupInTx(ctx, tx, m.ID)
+	if err != nil {
+		log.Printf("Root group not found for user with email = %v: %v", email, err)
+		return domain.User{}, err
+	}
+	user := domain.User{
+		ID:        m.ID,
+		Name:      m.Name,
+		Password:  m.Password,
+		Email:     m.Email,
+		RootGroup: rootGroup,
+		Groups:    groups,
 	}
 	return user, nil
 }
@@ -407,7 +413,7 @@ func (r *Repository) UpdateAuthSessionRefreshToken(ctx context.Context, old, new
 func (r *Repository) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
 	return r.db.WithContext(ctx).
 		Model(&models.AuthSession{}).
-		Where("refresh_hash = ? AND revoked_at IS NULL", ss.RefreshHash). // ✅ Строковый запрос и проверка на уже отозванную
+		Where("refresh_hash = ? AND revoked_at IS NULL", ss.RefreshHash). 
 		Update("revoked_at", time.Now()).
 		Error
 }
@@ -432,8 +438,62 @@ func (r *Repository) InviteUser(ctx context.Context, inv domain.GroupInvitation)
 	return err
 }
 
+func (r *Repository) AcceptInvitation(ctx context.Context, inv domain.GroupInvitation) error {
+
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		group, err := r.getGroupByIdInTx(ctx, tx, inv.GroupID)
+		if err != nil {
+			return err
+		}
+		
+		user, err := r.getUserInTx(ctx, tx, inv.InviteeEmail)
+		if err != nil {
+			return err
+		}
+
+		err = r.chaneInvitationStatusInTx(ctx, tx, inv, models.InvitationStatusAccepted)
+		if err != nil {
+			return err
+		}
+
+		err = r.addUserToGroupInTx(ctx, tx, user, group)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+	// add user to userToGroup table
+}
+
 // -----------------------------------------------------------------------
 // --------------------------- internal ----------------------------------
+
+func (r *Repository) addUserToGroupInTx(ctx context.Context, tx *gorm.DB, user domain.User, group domain.Group) error {
+	m := models.GroupMember{
+		UserID:  user.ID,
+		GroupID: group.ID,
+		IsOwner: false,
+	}
+	return tx.WithContext(ctx).Create(m).Error
+}
+
+func (r *Repository) chaneInvitationStatusInTx(ctx context.Context, tx *gorm.DB, inv domain.GroupInvitation, status models.InvitationStatus) error {
+	res := tx.WithContext(ctx).
+		Where(models.GroupInvitation{
+			GroupID:      inv.GroupID,
+			InviterID:    inv.InviterID,
+			InviteeEmail: inv.InviteeEmail,
+		}).
+		Update("Status", status)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return fmt.Errorf("status wasn't changed")
+	}
+	return nil
+}
 
 func (r *Repository) getUserGroupsInTx(ctx context.Context, tx *gorm.DB, userId uint) ([]domain.Group, error) {
 	var userGroupMembers []models.GroupMember

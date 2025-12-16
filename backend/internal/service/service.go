@@ -33,6 +33,7 @@ type Repository interface {
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
 	InviteUser(context.Context, domain.GroupInvitation) error
+	AcceptInvitation(context.Context, domain.GroupInvitation) error
 
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
 }
@@ -216,6 +217,10 @@ func (s *Service) RevokeSession(ctx context.Context, ss domain.AuthSession) erro
 
 func (s *Service) InviteUser(ctx context.Context, gi domain.GroupInvitation) error {
 	return s.r.InviteUser(ctx, gi)
+}
+
+func (s *Service) AcceptInvitation(ctx context.Context, inv domain.GroupInvitation) error {
+
 }
 
 // z ,sk ,kbpjr r njve?

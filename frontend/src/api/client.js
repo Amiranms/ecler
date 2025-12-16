@@ -47,3 +47,7 @@ export const apiClient = {
     request(path, { ...options, method: "PUT", body }),
   del: (path, options) => request(path, { ...options, method: "DELETE" }),
 };
+
+export function isStatusOK(resp) {
+  return resp?.status == "ok"
+}
