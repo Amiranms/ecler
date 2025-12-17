@@ -58,6 +58,54 @@ func (r *Repository) GetUser(ctx context.Context, email string) (domain.User, er
 	return user, nil
 }
 
+func (r *Repository) GetUserByID(ctx context.Context, id uint) (domain.User, error) {
+	var user domain.User
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var m models.User
+		var err error
+
+		err = tx.First(&m, id).Error
+		if err != nil {
+			return err
+		}
+		// TODO: create simple convertion method here
+		// instead of using ohter BD request
+		user, err = r.getUserInTx(ctx, tx, m.Email)
+		return err
+	})
+	if err != nil {
+		return domain.User{}, err
+	}
+	return user, nil
+}
+
+func (r *Repository) UpdateUser(ctx context.Context, user domain.User) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var m models.User
+		if err := tx.Where("email = ?", user.Email).First(&m).Error; err != nil {
+			log.Printf("UpdateUser: user with email = %v not found: %v", user.Email, err)
+			return err
+		}
+
+		m.Name = user.Name
+
+		if err := tx.Save(&m).Error; err != nil {
+			log.Printf("UpdateUser: failed to save user with email = %v: %v", user.Email, err)
+			return err
+		}
+		return nil
+	})
+}
+
+func (r *Repository) DeleteUser(ctx context.Context, id uint) error {
+	res := r.db.WithContext(ctx).Delete(&models.User{}, id)
+	if res.Error != nil {
+		log.Printf("DeleteUser: failed to delete user with id = %v: %v", id, res.Error)
+		return res.Error
+	}
+	return nil
+}
+
 func (r *Repository) getUserInTx(ctx context.Context, tx *gorm.DB, email string) (domain.User, error) {
 	var m models.User
 	err := tx.Where("Email = ?", email).First(&m).Error
@@ -396,6 +444,7 @@ func (r *Repository) UpdateAuthSessionRefreshToken(ctx context.Context, old, new
 		return nil
 	})
 
+	fmt.Println(err)
 	if err != nil {
 		return domain.AuthSession{}, err
 	}
@@ -413,7 +462,7 @@ func (r *Repository) UpdateAuthSessionRefreshToken(ctx context.Context, old, new
 func (r *Repository) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
 	return r.db.WithContext(ctx).
 		Model(&models.AuthSession{}).
-		Where("refresh_hash = ? AND revoked_at IS NULL", ss.RefreshHash). 
+		Where("refresh_hash = ? AND revoked_at IS NULL", ss.RefreshHash).
 		Update("revoked_at", time.Now()).
 		Error
 }
@@ -445,7 +494,7 @@ func (r *Repository) AcceptInvitation(ctx context.Context, inv domain.GroupInvit
 		if err != nil {
 			return err
 		}
-		
+
 		user, err := r.getUserInTx(ctx, tx, inv.InviteeEmail)
 		if err != nil {
 			return err
@@ -463,7 +512,6 @@ func (r *Repository) AcceptInvitation(ctx context.Context, inv domain.GroupInvit
 
 		return nil
 	})
-	// add user to userToGroup table
 }
 
 // -----------------------------------------------------------------------

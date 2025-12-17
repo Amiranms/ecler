@@ -28,3 +28,7 @@ type InviteUserToGroupRequest struct {
 	FromId  uint   `json:"from_id"`
 	ToEmail string `json:"to_email"`
 }
+
+type UpdateUserRequest struct {
+	Name string `json:"name"`
+}

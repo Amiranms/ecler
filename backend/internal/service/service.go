@@ -7,11 +7,11 @@ import (
 	"ecler.com/m/internal/domain"
 )
 
-// в тестах можно мокать Storage обычной
-// реализцией через записиь в файл и обратно
 type Repository interface {
 	CreateUser(context.Context, domain.User) (domain.User, error)
 	GetUser(context.Context, string) (domain.User, error)
+	GetUserByID(context.Context, uint) (domain.User, error)
+	UpdateUser(context.Context, domain.User) error
 	CreateAuthSession(context.Context, domain.AuthSession) (domain.AuthSession, error)
 	UpdateAuthSessionRefreshToken(context.Context, string, string) (domain.AuthSession, error)
 	CreateRootSession(context.Context) (domain.Session, error)
@@ -36,6 +36,7 @@ type Repository interface {
 	AcceptInvitation(context.Context, domain.GroupInvitation) error
 
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
+	DeleteUser(context.Context, uint) error
 }
 
 type Service struct {
@@ -59,6 +60,20 @@ func (s *Service) CreateUser(ctx context.Context, user domain.User) error {
 
 func (s *Service) GetUser(ctx context.Context, email string) (domain.User, error) {
 	return s.r.GetUser(ctx, email)
+}
+
+func (s *Service) UpdateUserName(ctx context.Context, id uint, name string) (domain.User, error) {
+	user, err := s.r.GetUserByID(ctx, id)
+	if err != nil {
+		return domain.User{}, fmt.Errorf("user with id = %v not found: %w", id, err)
+	}
+
+	user.Name = name
+	if err := s.r.UpdateUser(ctx, user); err != nil {
+		return domain.User{}, fmt.Errorf("update user failed: %w", err)
+	}
+
+	return user, nil
 }
 
 func (s *Service) CreateUserRootGroup(ctx context.Context, user domain.User) (domain.Group, error) {
@@ -100,6 +115,20 @@ func (s *Service) CreateChat(ctx context.Context, GroupId uint) (domain.Chat, er
 	return newC, nil
 }
 
+// CreateUserChat создаёт чат для пользователя, используя его root-группу как владельца.
+func (s *Service) CreateUserChat(ctx context.Context, userID uint) (domain.Chat, error) {
+	user, err := s.r.GetUserByID(ctx, userID)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("user with id = %v not found: %w", userID, err)
+	}
+
+	if user.RootGroup.ID == 0 {
+		return domain.Chat{}, fmt.Errorf("root group for user with id = %v not found", userID)
+	}
+
+	return s.CreateChat(ctx, user.RootGroup.ID)
+}
+
 func (s *Service) GetChats(ctx context.Context) ([]domain.Chat, error) {
 	chats, err := s.r.Chats(ctx)
 	if err != nil {
@@ -128,6 +157,39 @@ func (s *Service) DeleteChat(ctx context.Context, id uint) error {
 
 func (s *Service) GetGroups(ctx context.Context) ([]domain.Group, error) {
 	return s.r.GetGroups(ctx)
+}
+
+func (s *Service) GetUserChats(ctx context.Context, email string) ([]domain.Chat, error) {
+	user, err := s.r.GetUser(ctx, email)
+	if err != nil {
+		return nil, fmt.Errorf("user with email = %v not found: %w", email, err)
+	}
+
+	chats, err := s.r.Chats(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("error while getting chats: %w", err)
+	}
+
+	allowedGroupIDs := make(map[uint]struct{}, len(user.Groups))
+	for _, g := range user.Groups {
+		allowedGroupIDs[g.ID] = struct{}{}
+	}
+
+	var userChats []domain.Chat
+	for _, chat := range chats {
+		if _, ok := allowedGroupIDs[chat.Owner.ID]; ok {
+			userChats = append(userChats, chat)
+		}
+	}
+	return userChats, nil
+}
+
+func (s *Service) GetUserGroups(ctx context.Context, email string) ([]domain.Group, error) {
+	user, err := s.r.GetUser(ctx, email)
+	if err != nil {
+		return nil, fmt.Errorf("user with email = %v not found: %w", email, err)
+	}
+	return user.Groups, nil
 }
 
 // TODO: cейчас любая группа для юзера ставит его овнером. Тем временем root группу мы по этому полю определяем.
@@ -176,6 +238,30 @@ func (s *Service) GetChatHistory(ctx context.Context, chatId uint) ([]domain.Mes
 	return msgs, nil
 }
 
+func (s *Service) GetUserRootChat(ctx context.Context, userID uint) (domain.Chat, error) {
+	user, err := s.r.GetUserByID(ctx, userID)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("user with id = %v not found: %w", userID, err)
+	}
+
+	if user.RootGroup.ID == 0 {
+		return domain.Chat{}, fmt.Errorf("root group for user with id = %v not found", userID)
+	}
+
+	chats, err := s.r.Chats(ctx)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("error while getting chats: %w", err)
+	}
+
+	for _, chat := range chats {
+		if chat.Owner.ID == user.RootGroup.ID {
+			return chat, nil
+		}
+	}
+
+	return domain.Chat{}, fmt.Errorf("root chat for user with id = %v not found", userID)
+}
+
 func (s *Service) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.User, error) {
 	members, err := s.r.GetGroupMembers(ctx, groupId)
 
@@ -187,9 +273,13 @@ func (s *Service) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.U
 }
 
 func (s *Service) SendMsg(ctx context.Context, msg domain.Message) error {
-	err := s.r.SendMsg(ctx, msg)
+	err := s.allowedToChat(ctx, msg)
 	if err != nil {
-		return fmt.Errorf("error while sending msg of user with id = %v  to chat with id = %v : %w", msg.UserID, msg.ChatID, err)
+		return fmt.Errorf("user with id = %v is not allowed to send messages to chat with id = %v", msg.UserID, msg.ChatID)
+	}
+
+	if err := s.r.SendMsg(ctx, msg); err != nil {
+		return fmt.Errorf("error while sending msg of user with id = %v to chat with id = %v: %w", msg.UserID, msg.ChatID, err)
 	}
 	return nil
 }
@@ -220,7 +310,36 @@ func (s *Service) InviteUser(ctx context.Context, gi domain.GroupInvitation) err
 }
 
 func (s *Service) AcceptInvitation(ctx context.Context, inv domain.GroupInvitation) error {
+	return s.r.AcceptInvitation(ctx, inv)
+}
 
+func (s *Service) GetUserByID(ctx context.Context, id uint) (domain.User, error) {
+	return s.r.GetUserByID(ctx, id)
+}
+
+func (s *Service) DeleteUser(ctx context.Context, id uint) error {
+	return s.r.DeleteUser(ctx, id)
+}
+
+// ------- internal ---------
+
+func (s *Service) allowedToChat(ctx context.Context, msg domain.Message) error {
+	chat, err := s.r.Chat(ctx, msg.ChatID)
+	if err != nil {
+		return fmt.Errorf("chat with id = %v not found: %w", msg.ChatID, err)
+	}
+
+	members, err := s.r.GetGroupMembers(ctx, chat.Owner.ID)
+	if err != nil {
+		return fmt.Errorf("failed to get members for group with id = %v: %w", chat.Owner.ID, err)
+	}
+
+	for _, m := range members {
+		if m.ID == msg.UserID {
+			return nil
+		}
+	}
+	return fmt.Errorf("not allowed to send msg")
 }
 
 // z ,sk ,kbpjr r njve?

@@ -14,16 +14,23 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// TODO: error string have to be replaced with variables
+
 type Service interface {
 	CreateUser(context.Context, domain.User) error
 	GetUser(context.Context, string) (domain.User, error)
+	GetUserByID(context.Context, uint) (domain.User, error)
+	UpdateUserName(context.Context, uint, string) (domain.User, error)
 	Login(context.Context, string, string) (domain.User, error)
 	CreateAuthSession(context.Context, domain.AuthSession) (domain.AuthSession, error)
 	UpdateAuthSessionRefreshToken(context.Context, string, string) (domain.AuthSession, error)
 	RevokeSession(context.Context, domain.AuthSession) error
 
+	GetUserRootChat(context.Context, uint) (domain.Chat, error)
 	CreateChat(context.Context, uint) (domain.Chat, error)
+	CreateUserChat(context.Context, uint) (domain.Chat, error)
 	GetChats(context.Context) ([]domain.Chat, error)
+	GetUserChats(context.Context, string) ([]domain.Chat, error)
 	GetChat(context.Context, uint) (domain.Chat, error)
 	DeleteChat(context.Context, uint) error
 
@@ -31,11 +38,13 @@ type Service interface {
 	SendMsg(context.Context, domain.Message) error
 
 	GetGroups(context.Context) ([]domain.Group, error)
+	GetUserGroups(context.Context, string) ([]domain.Group, error)
 	CreateGroup(context.Context, string) (domain.Group, error)
 	GetGroup(context.Context, uint) (domain.Group, error)
 	DeleteGroup(context.Context, uint) error
 	GetGroupMembers(context.Context, uint) ([]domain.User, error)
 	InviteUser(context.Context, domain.GroupInvitation) error
+	DeleteUser(context.Context, uint) error
 }
 
 type Handler struct {
@@ -77,21 +86,25 @@ func (h Handler) Init() {
 		{
 			authGroup.POST("/signin", h.login)
 			authGroup.POST("/signup", h.signUp)
+			authGroup.POST("/refresh", h.refresh)
+			authGroup.POST("/logout", h.logout)
 		}
 		protected := group.Group("")
 		protected.Use(h.authMiddleware())
 		{
-			protected.POST("/refresh", h.refresh)
-			protected.POST("/logout", h.logout)
-
 			userGroup := protected.Group("/users")
 			{
 				userGroup.GET("", h.getUser)
+				userGroup.PATCH("", h.updateCurrentUser)
+				userGroup.DELETE("", h.deleteCurrentUser)
+				userGroup.GET("/chats", h.getUserChats)
+				userGroup.GET("/groups", h.getUserGroups)
 			}
 			chatGroup := protected.Group("/chats")
 			{
 				chatGroup.POST("", h.createChat)
 				chatGroup.GET("", h.getChats)
+				chatGroup.GET("/root", h.getUserRootChat)
 				chatGroup.GET("/:id", h.getChat)
 				chatGroup.DELETE("/:id", h.deleteChat)
 				chatById := chatGroup.Group("/:id")
@@ -181,11 +194,40 @@ func (h Handler) getUser(c *gin.Context) {
 	})
 }
 
-func (h Handler) createChat(c *gin.Context) {
-	var body dto.CreateChatRequest
-	c.Bind(&body)
+func (h Handler) updateCurrentUser(c *gin.Context) {
+	user, err := h.getUserFromContext(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
 
-	chat, err := h.s.CreateChat(c.Request.Context(), body.GroupId)
+	var body dto.UpdateUserRequest
+	if err := c.Bind(&body); err != nil || body.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+
+	updated, err := h.s.UpdateUserName(c.Request.Context(), user.ID, body.Name)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update user"})
+		return
+	}
+
+	updated.Password = ""
+	c.JSON(http.StatusOK, gin.H{
+		"status": "ok",
+		"user":   updated,
+	})
+}
+
+func (h Handler) createChat(c *gin.Context) {
+	user, err := h.getUserFromContext(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	chat, err := h.s.CreateUserChat(c.Request.Context(), user.ID)
 
 	if err != nil {
 		c.JSON(http.StatusConflict, err)
@@ -195,6 +237,51 @@ func (h Handler) createChat(c *gin.Context) {
 	res := dto.CreatedChatResponse{
 		Status: "ok",
 		ChatId: chat.ID,
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) getUserRootChat(c *gin.Context) {
+	user, err := h.getUserFromContext(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	chat, err := h.s.GetUserRootChat(c.Request.Context(), user.ID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	res := dto.ChatResponse{
+		Status: "ok",
+		Chat:   chat,
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) getUserChats(c *gin.Context) {
+	email := c.Query("email")
+
+	if email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "invalid query param. User email expected",
+		})
+		return
+	}
+
+	chats, err := h.s.GetUserChats(c.Request.Context(), email)
+	if err != nil {
+		c.JSON(http.StatusConflict, err)
+		return
+	}
+
+	res := dto.ChatsResponse{
+		Status: "ok",
+		Chats:  chats,
 	}
 
 	c.JSON(http.StatusOK, res)
@@ -272,6 +359,45 @@ func (h Handler) getGroups(c *gin.Context) {
 		Groups: groups,
 	}
 	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) getUserGroups(c *gin.Context) {
+	email := c.Query("email")
+
+	if email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "invalid query param. User email expected",
+		})
+		return
+	}
+
+	groups, err := h.s.GetUserGroups(c.Request.Context(), email)
+	if err != nil {
+		log.Println("GetUserGroups: failed to get user groups")
+		c.JSON(http.StatusConflict, fmt.Errorf("getting user groups failed:%w", err))
+		return
+	}
+
+	res := dto.GroupsResponse{
+		Status: "ok",
+		Groups: groups,
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h Handler) deleteCurrentUser(c *gin.Context) {
+	user, err := h.getUserFromContext(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	if err := h.s.DeleteUser(c.Request.Context(), user.ID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete user"})
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
 
 func (h Handler) createGroup(c *gin.Context) {
@@ -454,7 +580,7 @@ func (h Handler) login(c *gin.Context) {
 		return
 	}
 
-	token, err := h.tm.GenerateAccessTokenWithClaims(ss)
+	token, err := h.tm.GenerateAccessTokenWithClaims(ss, user)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
@@ -484,8 +610,9 @@ func (h Handler) sendMsg(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	userID, exists := c.Get("user_id")
-	if !exists {
+	user, err := h.getUserFromContext(c)
+	if err != nil {
+		// TODO: parse msg
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
 		return
 	}
@@ -496,7 +623,7 @@ func (h Handler) sendMsg(c *gin.Context) {
 	}
 	domainMsg := domain.Message{
 		ChatID:  chatId,
-		UserID:  userID.(uint),
+		UserID:  user.ID,
 		Content: domain.MessageContent(msg.Content),
 		Mode:    domain.MessageMode("chat"),
 	}
@@ -535,7 +662,14 @@ func (h Handler) refresh(c *gin.Context) {
 		return
 	}
 
-	accessToken, err := h.tm.GenerateAccessTokenWithClaims(ss)
+	user, err := h.s.GetUserByID(c.Request.Context(), ss.UserID)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "session owner not found",
+		})
+	}
+
+	accessToken, err := h.tm.GenerateAccessTokenWithClaims(ss, user)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "generate access token failed",
@@ -607,4 +741,17 @@ func (h Handler) inviteUser(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{
 		"status": "ok",
 	})
+}
+
+func (h Handler) getUserFromContext(c *gin.Context) (domain.User, error) {
+	uVal, exists := c.Get("user")
+	if !exists {
+		return domain.User{}, fmt.Errorf("User not authenticated")
+	}
+
+	user, ok := uVal.(domain.User)
+	if !ok {
+		return domain.User{}, fmt.Errorf("invalid user in context")
+	}
+	return user, nil
 }

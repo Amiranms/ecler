@@ -203,6 +203,39 @@ func (r *FileRepository) GetUser(ctx context.Context, email string) (domain.User
 	return user, nil
 }
 
+func (r *FileRepository) GetUserByID(ctx context.Context, id uint) (domain.User, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	user, exists := r.users[id]
+	if !exists {
+		return domain.User{}, fmt.Errorf("user with id %d not found", id)
+	}
+
+	user.Groups = r.getUserGroupsUnsafe(id)
+	user.RootGroup = r.getUserRootGroupUnsafe(id)
+
+	return user, nil
+}
+
+func (r *FileRepository) UpdateUser(ctx context.Context, user domain.User) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	existing, exists := r.users[user.ID]
+	if !exists {
+		return fmt.Errorf("user with id %d not found", user.ID)
+	}
+
+	existing.Name = user.Name
+	r.users[user.ID] = existing
+
+	if err := r.saveToFile(); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (r *FileRepository) getUserGroupsUnsafe(userID uint) []domain.Group {
 	var groups []domain.Group
 	for groupID, members := range r.groupMembers {
@@ -230,6 +263,40 @@ func (r *FileRepository) getUserRootGroupUnsafe(userID uint) domain.Group {
 		}
 	}
 	return domain.Group{}
+}
+
+func (r *FileRepository) DeleteUser(ctx context.Context, id uint) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	user, exists := r.users[id]
+	if !exists {
+		return fmt.Errorf("user with id %d not found", id)
+	}
+
+	delete(r.users, id)
+	delete(r.usersByEmail, user.Email)
+
+	// Убираем пользователя из всех групп
+	for gid, members := range r.groupMembers {
+		filtered := members[:0]
+		for _, m := range members {
+			if m.ID != id {
+				filtered = append(filtered, m)
+			}
+		}
+		if len(filtered) == 0 {
+			delete(r.groupMembers, gid)
+		} else {
+			r.groupMembers[gid] = filtered
+		}
+	}
+
+	if err := r.saveToFile(); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (r *FileRepository) CreateRootSession(ctx context.Context) (domain.Session, error) {
@@ -456,5 +523,15 @@ func (r *FileRepository) UpdateAuthSessionRefreshToken(ctx context.Context, old,
 }
 
 func (r *FileRepository) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
+	return nil
+}
+
+// --- Group invitations methods to satisfy Repository interface ---
+
+func (r *FileRepository) InviteUser(ctx context.Context, inv domain.GroupInvitation) error {
+	return nil
+}
+
+func (r *FileRepository) AcceptInvitation(ctx context.Context, inv domain.GroupInvitation) error {
 	return nil
 }

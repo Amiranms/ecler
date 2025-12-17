@@ -14,26 +14,12 @@ func (h Handler) authMiddleware() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		token, err := h.tm.ValidataeTokenFromHeader(authHeader)
-
+		claims, err := h.tm.ParseAccessToken(authHeader)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
-			c.Abort()
+			c.AbortWithError(http.StatusUnauthorized, err)
 			return
 		}
-		claims, err := h.tm.GetTokenPayload(token)
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token claims"})
-			c.Abort()
-			return
-		}
-		userID, ok := claims["user_id"].(float64)
-		if !ok {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid user ID in token"})
-			c.Abort()
-			return
-		}
-		c.Set("user_id", uint(userID))
+		c.Set("user", claims.User)
 		c.Next()
 	}
 }

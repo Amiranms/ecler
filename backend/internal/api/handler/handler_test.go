@@ -30,11 +30,23 @@ func (m *mockService) GetUser(ctx context.Context, email string) (domain.User, e
 	return domain.User{}, nil
 }
 
+func (m *mockService) GetUserByID(ctx context.Context, id uint) (domain.User, error) {
+	return domain.User{ID: id, Email: "test@test.com", Name: "Test"}, nil
+}
+
 func (m *mockService) CreateChat(ctx context.Context, groupId uint) (domain.Chat, error) {
 	return domain.Chat{ID: 1}, nil
 }
 
+func (m *mockService) CreateUserChat(ctx context.Context, userID uint) (domain.Chat, error) {
+	return domain.Chat{ID: 1}, nil
+}
+
 func (m *mockService) GetChats(ctx context.Context) ([]domain.Chat, error) {
+	return []domain.Chat{{ID: 1}}, nil
+}
+
+func (m *mockService) GetUserChats(ctx context.Context, email string) ([]domain.Chat, error) {
 	return []domain.Chat{{ID: 1}}, nil
 }
 
@@ -55,6 +67,10 @@ func (m *mockService) SendMsg(ctx context.Context, msg domain.Message) error {
 }
 
 func (m *mockService) GetGroups(ctx context.Context) ([]domain.Group, error) {
+	return []domain.Group{{ID: 1}}, nil
+}
+
+func (m *mockService) GetUserGroups(ctx context.Context, email string) ([]domain.Group, error) {
 	return []domain.Group{{ID: 1}}, nil
 }
 
@@ -88,6 +104,22 @@ func (m *mockService) UpdateAuthSessionRefreshToken(ctx context.Context, old, ne
 
 func (m *mockService) RevokeSession(ctx context.Context, ss domain.AuthSession) error {
 	return nil
+}
+
+func (m *mockService) InviteUser(ctx context.Context, gi domain.GroupInvitation) error {
+	return nil
+}
+
+func (m *mockService) UpdateUserName(ctx context.Context, id uint, name string) (domain.User, error) {
+	return domain.User{ID: id, Name: name, Email: "test@test.com"}, nil
+}
+
+func (m *mockService) DeleteUser(ctx context.Context, id uint) error {
+	return nil
+}
+
+func (m *mockService) GetUserRootChat(ctx context.Context, userID uint) (domain.Chat, error) {
+	return domain.Chat{ID: 1}, nil
 }
 
 func generateTestToken(userID uint, secret string) (string, error) {
