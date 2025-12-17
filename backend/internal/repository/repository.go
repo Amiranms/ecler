@@ -632,7 +632,7 @@ func (r *Repository) getUserRootGroupInTx(ctx context.Context, tx *gorm.DB, user
 
 func (r *Repository) getGroupBySessionIdInTx(ctx context.Context, tx *gorm.DB, sessionID uint) (domain.Group, error) {
 	var m models.Group
-	err := tx.Where("SessionID = ?", sessionID).
+	err := tx.Where("session_id = ?", sessionID).
 		Preload("Session").
 		First(&m).Error
 	if err != nil {
@@ -648,7 +648,7 @@ func (r *Repository) getGroupBySessionIdInTx(ctx context.Context, tx *gorm.DB, s
 
 func (r *Repository) chatMessagesInTx(ctx context.Context, tx *gorm.DB, chatID uint) []domain.Message {
 	var m []models.Message
-	res := tx.WithContext(ctx).Where("ChatID = ?", chatID).Find(&m)
+	res := tx.WithContext(ctx).Where("chat_id = ?", chatID).Find(&m)
 	if res.Error != nil {
 		return []domain.Message{}
 	}

@@ -272,7 +272,7 @@ func (s *Service) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.U
 func (s *Service) SendMsg(ctx context.Context, msg domain.Message) error {
 	err := s.allowedToChat(ctx, msg)
 	if err != nil {
-		return fmt.Errorf("user with id = %v is not allowed to send messages to chat with id = %v", msg.UserID, msg.ChatID)
+		return fmt.Errorf("user with id = %v is not allowed to send messages to chat with id = %v: %w", msg.UserID, msg.ChatID, err)
 	}
 
 	if err := s.r.SendMsg(ctx, msg); err != nil {
@@ -324,6 +324,15 @@ func (s *Service) allowedToChat(ctx context.Context, msg domain.Message) error {
 	chat, err := s.r.Chat(ctx, msg.ChatID)
 	if err != nil {
 		return fmt.Errorf("chat with id = %v not found: %w", msg.ChatID, err)
+	}
+
+	user, err := s.r.GetUserByID(ctx, msg.UserID)
+	if err != nil {
+		return fmt.Errorf("user with id = %v not found: %w", msg.UserID, err)
+	}
+
+	if user.RootGroup.ID == chat.Owner.ID {
+		return nil
 	}
 
 	members, err := s.r.GetGroupMembers(ctx, chat.Owner.ID)
