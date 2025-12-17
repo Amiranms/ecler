@@ -115,18 +115,9 @@ func (s *Service) CreateChat(ctx context.Context, GroupId uint) (domain.Chat, er
 	return newC, nil
 }
 
-// CreateUserChat создаёт чат для пользователя, используя его root-группу как владельца.
 func (s *Service) CreateUserChat(ctx context.Context, userID uint) (domain.Chat, error) {
-	user, err := s.r.GetUserByID(ctx, userID)
-	if err != nil {
-		return domain.Chat{}, fmt.Errorf("user with id = %v not found: %w", userID, err)
-	}
-
-	if user.RootGroup.ID == 0 {
-		return domain.Chat{}, fmt.Errorf("root group for user with id = %v not found", userID)
-	}
-
-	return s.CreateChat(ctx, user.RootGroup.ID)
+	// eсли root-chatещe нет, он будет создан
+	return s.GetUserRootChat(ctx, userID)
 }
 
 func (s *Service) GetChats(ctx context.Context) ([]domain.Chat, error) {
@@ -259,7 +250,13 @@ func (s *Service) GetUserRootChat(ctx context.Context, userID uint) (domain.Chat
 		}
 	}
 
-	return domain.Chat{}, fmt.Errorf("root chat for user with id = %v not found", userID)
+	// Если чата ещё нет — создаём его для root-группы пользователя.
+	newChat, err := s.CreateChat(ctx, user.RootGroup.ID)
+	if err != nil {
+		return domain.Chat{}, fmt.Errorf("failed to create root chat for user with id = %v: %w", userID, err)
+	}
+
+	return newChat, nil
 }
 
 func (s *Service) GetGroupMembers(ctx context.Context, groupId uint) ([]domain.User, error) {

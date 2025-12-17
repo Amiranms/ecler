@@ -277,7 +277,6 @@ func (r *FileRepository) DeleteUser(ctx context.Context, id uint) error {
 	delete(r.users, id)
 	delete(r.usersByEmail, user.Email)
 
-	// Убираем пользователя из всех групп
 	for gid, members := range r.groupMembers {
 		filtered := members[:0]
 		for _, m := range members {

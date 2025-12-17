@@ -98,7 +98,7 @@ func (r *Repository) UpdateUser(ctx context.Context, user domain.User) error {
 }
 
 func (r *Repository) DeleteUser(ctx context.Context, id uint) error {
-	res := r.db.WithContext(ctx).Delete(&models.User{}, id)
+	res := r.db.WithContext(ctx).Unscoped().Delete(&models.User{}, id)
 	if res.Error != nil {
 		log.Printf("DeleteUser: failed to delete user with id = %v: %v", id, res.Error)
 		return res.Error
