@@ -219,6 +219,7 @@ func (r *Repository) CreateChat(ctx context.Context, c domain.Chat) (domain.Chat
 }
 
 func (r *Repository) Chats(ctx context.Context) ([]domain.Chat, error) {
+	// TODO: limit for msg
 	var m []models.Chat
 	res := r.db.Preload("Session").Find(&m)
 	if res.Error != nil {
